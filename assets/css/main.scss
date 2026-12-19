@@ -4,3 +4,18 @@
 @import "theme70s";
 @import "layout";
 @import "frame";
+
+.public-share {
+  --share-surface: #120b16;
+  --share-ink: #f7f0df;
+  margin-top: 1rem;
+  [data-share-open] {
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 2rem;
+    padding: .4rem 1.15rem;
+    font-size: 1rem;
+  }
+  [data-share-open]:hover { text-decoration: underline; }
+}

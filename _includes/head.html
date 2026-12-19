@@ -108,3 +108,9 @@
   }
   </script>
 </head>
+
+{% if page.url == '/' %}
+<link rel="stylesheet" href="{{ '/assets/css/share-bar.css' | relative_url }}?v={{ site.asset_version }}">
+<script src="{{ '/assets/js/share-links-browser.js' | relative_url }}?v={{ site.asset_version }}" defer></script>
+<script src="{{ '/assets/js/share-bar-browser.js' | relative_url }}?v={{ site.asset_version }}" defer></script>
+{% endif %}
