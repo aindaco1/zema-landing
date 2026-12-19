@@ -3,6 +3,7 @@ const path = require("path");
 
 const projectRoot = path.resolve(__dirname, "..");
 const ignoredDirectories = new Set([
+  "dust-wave-platform",
   ".git",
   ".jekyll-cache",
   ".jekyll-test-site",
