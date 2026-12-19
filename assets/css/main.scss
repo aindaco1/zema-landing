@@ -6,6 +6,12 @@
 @import "frame";
 
 .public-share {
+  --share-display: var(--font-display);
+  --share-weight: 400;
+  --share-corner: 1.25rem;
+  --share-radius: 999px;
+  --share-action: var(--cream);
+  --share-on-action: var(--plum);
   --share-surface: #120b16;
   --share-ink: #f7f0df;
   margin-top: 1rem;
