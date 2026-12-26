@@ -9,8 +9,8 @@ Live production site: [https://zemabar.com/](https://zemabar.com/)
 - Jekyll, Liquid/HTML, compressed SCSS, and framework-free JavaScript.
 - Static deployment to GitHub Pages through pinned GitHub Actions.
 - Structured public content in `_data/frames.yml`.
-- [Website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) with approved Git releases, with service and brand fields protected.
-- Access-protected raw-master upload to private R2 with automatic test-gated media releases.
+- [Website editor](https://zemabar.com/admin/) with approved Git releases, with service and brand fields protected.
+- Session-protected raw-master upload to private R2 with automatic test-gated media releases.
 - Local all-intra H.264 derivatives for scroll scrubbing; local WebP fallbacks.
 - Privacy-enhanced, intent-loaded YouTube player for the complete film.
 - Formspree inquiry delivery with native no-JavaScript POST fallback.

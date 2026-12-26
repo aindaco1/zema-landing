@@ -73,7 +73,7 @@ before any hosting change. The hosted tests also cover Liquid preview, the two e
 
 The browser suites load editor-owned copy, links, contact facts, credits, and metadata from `_data/frames.yml`. A valid website editor save therefore verifies that the new canonical content renders without requiring a duplicate test fixture update.
 
-`_admin/uploader/test/uploader.spec.ts` verifies the Worker fails closed without Access configuration, returns authorized slot data, rejects invalid source types, creates/cancels R2 multipart uploads, and protects raw-source streaming with its independent bearer token. Type generation, strict TypeScript, and a real Wrangler dry-run bundle are part of the same command.
+`_admin/uploader/test/uploader.spec.ts` verifies the Worker fails closed without gateway credentials, returns authorized slot data, rejects invalid source types, creates/cancels R2 multipart uploads, and protects raw-source streaming with its independent bearer token. Type generation, strict TypeScript, and a real Wrangler dry-run bundle are part of the same command.
 
 ### Accessibility and SEO
 

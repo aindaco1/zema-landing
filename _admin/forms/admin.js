@@ -76,7 +76,7 @@ async function load(onlyInbox=false) {
   const response = await fetch(api);
   if (!response.ok) {
     $('#login').hidden=!local;
-    if (!local) status.textContent='Sign in through Cloudflare Access to continue.';
+    if (!local) status.textContent='Sign in at zemabar.com/admin/ to continue.';
     return;
   }
   const data = await response.json();
@@ -106,7 +106,7 @@ async function change(operation) {
     $('#form-recipients').focus();
     return;
   }
-  const response = await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},
+  const response = await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','x-dustwave-csrf':document.querySelector('meta[name=csrf]')?.content||''},
     body:JSON.stringify({operation,revision:state.revision,draft:state.draft})});
   if (!response.ok) {
     status.textContent=response.status===409?'Another edit was saved. Reload before continuing.':'Check your questions and try again.';

@@ -16,7 +16,7 @@ Scroll reliability comes from all-intra H.264 derivatives, controlled hydration,
 
 ## Raw-master release workflow
 
-The preferred replacement path is the Access-protected ZEMA media uploader. An editor supplies the exact final cut for a declared slot; the pipeline does not choose editorial in/out points.
+The preferred replacement path is the session-protected ZEMA media uploader. An editor supplies the exact final cut for a declared slot; the pipeline does not choose editorial in/out points.
 
 The owner has [deferred the end-to-end media release acceptance test](OPERATIONS.md#media-release-acceptance-deferred); the operations runbook owns that decision and its revisit conditions.
 

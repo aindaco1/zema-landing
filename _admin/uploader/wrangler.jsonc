@@ -17,8 +17,6 @@
   ],
   "vars": {
     "DEPLOYMENT_ROLE": "admin",
-    "TEAM_DOMAIN": "https://alonsoflix.cloudflareaccess.com",
-    "POLICY_AUD": "a136e34fc461278616b9b8301cf5cb8894839d551ba000f356adaddcc0085ddc",
     "GITHUB_OWNER": "aindaco1",
     "GITHUB_REPO": "zema-landing",
     "GITHUB_REF": "main",

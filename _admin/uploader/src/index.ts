@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "jose";
+import { importPKCS8, SignJWT } from "jose";
 import { timingSafeEqual } from "node:crypto";
 import manifestJson from "../../media-slots.json";
 
@@ -182,23 +182,12 @@ async function authenticateAdmin(request: Request, env: Env): Promise<UploadIden
     return { user: "local developer" };
   }
 
-  if (!env.POLICY_AUD || env.POLICY_AUD.startsWith("REPLACE_") || !env.TEAM_DOMAIN.startsWith("https://")) {
-    throw new HttpError(403, "ACCESS_NOT_CONFIGURED", "Cloudflare Access is not configured");
+  const secret = request.headers.get("X-Zema-Gateway") || "";
+  const user = request.headers.get("X-Zema-Actor");
+  if (!env.MEDIA_GATEWAY_KEY || !user || !secret || !await secureEqual(secret, env.MEDIA_GATEWAY_KEY)) {
+    throw new HttpError(403, "ADMIN_REQUIRED", "Use the website dashboard to open the uploader");
   }
-  const token = request.headers.get("cf-access-jwt-assertion");
-  if (!token) throw new HttpError(403, "ACCESS_REQUIRED", "Cloudflare Access authentication is required");
-
-  try {
-    const jwks = createRemoteJWKSet(new URL(`${env.TEAM_DOMAIN}/cdn-cgi/access/certs`));
-    const { payload } = await jwtVerify(token, jwks, {
-      issuer: env.TEAM_DOMAIN,
-      audience: env.POLICY_AUD,
-    });
-    if (typeof payload.email !== "string" || !payload.email) throw new Error("Access token has no email identity");
-    return { user: payload.email };
-  } catch {
-    throw new HttpError(403, "INVALID_ACCESS_TOKEN", "Cloudflare Access authentication is invalid");
-  }
+  return { user };
 }
 
 function assertSecretConfiguration(env: Env): void {
@@ -417,8 +406,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     throw new HttpError(404, "NOT_FOUND", "Not found");
   }
   if (deploymentRole !== "admin") throw new HttpError(503, "ROLE_NOT_CONFIGURED", "Worker deployment role is not configured");
+  if (request.method === "GET" && ["/", "/admin/"].includes(url.pathname) && url.hostname === "zema-media-uploader.jogo.workers.dev") {
+    return Response.redirect("https://zemabar.com/admin/", 302);
+  }
   if (url.pathname === "/") return Response.redirect(`${url.origin}/admin/`, 302);
-  if (url.pathname === "/health") return jsonResponse({ status: "ok", role: "admin", accessConfigured: !env.POLICY_AUD.startsWith("REPLACE_") });
+  if (url.pathname === "/health") return jsonResponse({ status: "ok", role: "admin", gatewayConfigured: Boolean(env.MEDIA_GATEWAY_KEY) });
   if (!url.pathname.startsWith("/admin")) throw new HttpError(404, "NOT_FOUND", "Not found");
 
   const identity = await authenticateAdmin(request, env);

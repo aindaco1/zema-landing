@@ -2,3 +2,5 @@
 GITHUB_APP_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nLOCAL_DEVELOPMENT_ONLY\n-----END PRIVATE KEY-----"
 MEDIA_SOURCE_TOKEN="local-development-source-token"
 LOCAL_ADMIN_BYPASS="local-development-admin-token"
+
+MEDIA_GATEWAY_KEY=

@@ -21,7 +21,7 @@ function mediaLink(key){
     seo:'social-image',soundtrack:'soundtrack'}[key];
   if(!id)return '';
   const label=id.endsWith('video')?'animation video':key==='soundtrack'?'soundtrack':'image';
-  return `<a class="uploader" target="_blank" rel="noopener noreferrer" href="https://zema-media-uploader.jogo.workers.dev/?slot=${id}">Replace ${label} ↗</a><small>Uploads follow a separate media release.</small>`;
+  return `<a class="uploader" target="_blank" rel="noopener noreferrer" href="/admin/media/?slot=${id}">Replace ${label} ↗</a><small>Uploads follow a separate media release.</small>`;
 }
 const sections={
   intro:'Introduction',hero:'Opening sequence',gallery:'Gallery',dossier:'Hours & FAQs',
@@ -36,7 +36,7 @@ let row,values,current='intro',busy=false;
 const dirty=()=>row&&JSON.stringify(values)!==JSON.stringify(row.values);
 const at=path=>path.split('.').reduce((obj,k)=>obj?.[k],values);
 async function request(op,data){
-  const res=await fetch(endpoint+op,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+  const res=await fetch(endpoint+op,data?{method:'POST',headers:{'Content-Type':'application/json','x-dustwave-csrf':document.querySelector('meta[name=csrf]')?.content||''},body:JSON.stringify(data)}:{});
   if(res.status===401){if(hosted)throw Error('Sign in again and reload.');$('#login').hidden=false;$('#workspace').hidden=true;return;}
   const result=await res.json();
   if(!res.ok)throw new Error(result.message||'Unable to open the website editor.');

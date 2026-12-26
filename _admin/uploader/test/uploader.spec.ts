@@ -23,10 +23,20 @@ function sourceDeploymentEnv(): Env {
 }
 
 describe("ZEMA media uploader Worker", () => {
-  it("fails closed when an admin request has no Access identity", async () => {
+  it("fails closed when an admin request has no authenticated gateway", async () => {
     const response = await exports.default.fetch("http://localhost/admin/api/slots");
     expect(response.status).toBe(403);
-    expect(await responseJson(response)).toMatchObject({ code: "ACCESS_REQUIRED" });
+    expect(await responseJson(response)).toMatchObject({ code: "ADMIN_REQUIRED" });
+  });
+
+  it("requires the gateway secret as well as an actor", async () => {
+    const url = "https://admin.example.test/admin/api/slots";
+    const headers = { "X-Zema-Actor": "owner@example.test", "X-Zema-Gateway": "test-gateway" };
+    const response = await exports.default.fetch(new Request(url, { headers }));
+    expect(response.status).toBe(200);
+    expect((await responseJson(response)).user).toBe("owner@example.test");
+    headers["X-Zema-Gateway"] = "wrong";
+    expect((await exports.default.fetch(new Request(url, { headers }))).status).toBe(403);
   });
 
   it("exposes the shared slot contract to an authenticated local admin", async () => {
@@ -90,7 +100,7 @@ describe("ZEMA media uploader Worker", () => {
     expect(await responseJson(cancelResponse)).toMatchObject({ cancelled: true });
   });
 
-  it("keeps the bearer source endpoint isolated from the Access-protected admin deployment", async () => {
+  it("keeps the bearer source endpoint isolated from the gateway-protected admin deployment", async () => {
     const adminResponse = await exports.default.fetch("http://localhost/pipeline/source");
     expect(adminResponse.status).toBe(404);
 

@@ -1,0 +1,14 @@
+@font-face{font-family:Display;src:url(/assets/fonts/tan-kindred-zema.woff2)}
+:root{--bg:#120b16;--paper:#1e1122;--accent:#fa91a3;--art:url(/assets/media/editorial/zema-listening-room.webp)}
+img{width:128px;height:62px;object-fit:contain}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:linear-gradient(#10051070,#100510d9),var(--art) center/cover,var(--bg);color:#fff6e9;font:1rem/1.5 Body,system-ui,sans-serif;color-scheme:dark}
+main{width:min(92%,27rem);background:var(--paper);padding:clamp(18px,5vw,44px);border:1px solid #fff2e432;border-radius:16px;box-shadow:0 20px 80px #0005}
+h1{font:normal clamp(1.7rem,6vw,2.25rem)/1.24 Display,Georgia,serif;margin:24px 0}
+input,button{display:block;width:100%;font:inherit;padding:.75rem;border:1px solid #fff4e84d;border-radius:.5rem}
+input{margin-top:6px;background:#100a0f}
+button{background:var(--accent);color:var(--bg);font-weight:650;cursor:pointer}
+button:disabled{opacity:.64;cursor:default}
+[data-turnstile]{max-width:300px;min-height:65px;margin:20px auto;text-align:center}
+p,a{font-size:.96rem}
+a{color:var(--accent);text-underline-offset:3px}

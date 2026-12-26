@@ -44,7 +44,7 @@ test('calendar dates stay local and guests must be positive whole numbers', () =
   for (const s of [input.preferred_date,'Private party',input.message,input.phone,'24']) assert(payload.text.includes(s));
 });
 
-test('only the venue site can submit cross-origin and the hosted admin requires Access', async()=>{
+test('only the venue site can submit cross-origin and the hosted admin requires a session', async()=>{
   const {default:worker}=await import('./worker.mjs');
   const env={SITE_BASE:'https://zemabar.com',API_BASE:'https://zema-forms.jogo.workers.dev'};
   const call=(path,method,origin)=>worker.fetch(new Request(env.API_BASE+path,{method,headers:{Origin:origin}}),env);

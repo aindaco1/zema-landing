@@ -1,5 +1,5 @@
 import {website,publications} from './website.mjs';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import {account,sessions,cleanSessions,privatePage} from './auth.mjs';
 import { verifyTurnstile } from '../../_includes/dust-wave-platform/packages/worker-core/src/turnstile.js';
 import { readBoundedJson } from '../../_includes/dust-wave-platform/packages/worker-core/src/response-body.js';
 import { sha256Hex } from '../../_includes/dust-wave-platform/packages/worker-core/src/crypto.js';
@@ -20,13 +20,19 @@ async function read(request) {
 
 async function authorized(request,env) {
   if (review(env)) return request.headers.get('Cookie')?.split(/;\s*/).includes('venue_review='+env.SESSION);
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token || !env.ACCESS_AUD || !env.ADMIN_EMAIL || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER)) return false;
-  const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', env.ACCESS_ISSUER));
-  const result = await jwtVerify(token, keys, {issuer:env.ACCESS_ISSUER,audience:env.ACCESS_AUD,
-    algorithms:['RS256'],requiredClaims:['exp','sub','email']}).catch(()=>null);
-  const actor=result?.payload.email;
-  return actor && [env.ADMIN_EMAIL,env.VENUE_ADMIN_EMAIL].includes(actor) ? actor : null;
+  return (await sessions(env).authorize(request))?.email;
+}
+
+async function media(request,env){
+  const session=await sessions(env).authorize(request);
+  if(!session)return fail('unauthorized',401);
+  if(!env.MEDIA_GATEWAY_KEY||!env.MEDIA_ADMIN)return fail('unavailable',503);
+  const url=new URL(request.url);
+  url.pathname=url.pathname.replace('/admin/media/','/admin/');
+  const headers=new Headers({'X-Zema-Gateway':env.MEDIA_GATEWAY_KEY,'X-Zema-Actor':session.email});
+  for(const name of ['Content-Type','Origin','Accept'])if(request.headers.has(name))headers.set(name,request.headers.get(name));
+  const upstream=await env.MEDIA_ADMIN.fetch(new Request(url,{headers,method:request.method,body:request.body,redirect:'manual'}));
+  return privatePage(upstream,session);
 }
 
 async function admin(request,env) {
@@ -143,6 +149,7 @@ export default {
   async scheduled(event,env) {
     await env.INQUIRIES.prepare('DELETE FROM inquiries WHERE created<=?').bind(Date.now()-retention).run();
     await dispatch(env);
+    await cleanSessions(env);
   },
   async fetch(request,env,ctx) {
     try {
@@ -161,6 +168,15 @@ export default {
         const response=await intake(request,env,ctx);
         for (const [name,value] of Object.entries(headers)) response.headers.set(name,value);
         return response;
+      }
+      if(!local){
+        if(pathname.startsWith('/v1/admin/'))return await account(request,env,ctx);
+        if(request.method==='GET'&&['/enter/','/entry/account.css','/entry/account.js','/entry/login.css'].includes(pathname)){
+          const url=new URL(request.url);
+          if(pathname==='/enter/')url.pathname='/entry/enter.html';
+          return privatePage(await env.ASSETS.fetch(new Request(url)));
+        }
+        if(pathname.startsWith('/admin/media/'))return await media(request,env);
       }
       const queue=pathname==='/api/forms/publications';
       if (!local && (queue || pathname.startsWith('/admin/forms/website/api/'))) {
@@ -189,15 +205,15 @@ export default {
       if (pathname===(local?'/api/forms/admin':'/admin/forms/api')) return await admin(request,env);
       if (request.method!=='POST' && env.ASSETS) {
         if (local) return env.ASSETS.fetch(request);
-        if (!pathname.startsWith('/admin/forms/') || !await authorized(request,env)) return fail('unauthorized',401);
+        if (!pathname.startsWith('/admin/forms/')) return fail('unauthorized',401);
+        const session=await sessions(env).authorize(request);
+        if (!session)return request.headers.get('Accept')?.includes('text/html')?
+          Response.redirect(env.SITE_BASE+'/admin/',302):fail('unauthorized',401);
         const url=new URL(request.url);
         if (pathname==='/admin/forms/') url.pathname+='admin.html';
         if (pathname==='/admin/forms/website/') url.pathname='/admin/forms/venue.html';
         const asset=await env.ASSETS.fetch(new Request(url,request));
-        const response=new Response(asset.body,asset);
-        response.headers.set('Cache-Control','private, no-store');
-        response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; img-src 'self' https://zemabar.com data:; style-src 'self' 'unsafe-inline' https://zemabar.com; font-src 'self' https://zemabar.com");
-        return response;
+        return await privatePage(asset,session);
       }
       return fail('not_found',404);
     } catch { return fail('unavailable',503); }

@@ -63,7 +63,7 @@ The experience must never require familiarity with the film to understand the ve
 - A JavaScript framework or general-purpose animation runtime.
 - A fully dynamic event listing duplicated from Hotel Zazz.
 
-The Access-protected website editor and protected raw-media uploader are editorial tooling, not public visitor features or runtime content databases. These boundaries keep public hosting simple, deployment inexpensive, privacy strong, and ownership practical for a small venue team.
+The session-protected website editor and protected raw-media uploader are editorial tooling, not public visitor features or runtime content databases. These boundaries keep public hosting simple, deployment inexpensive, privacy strong, and ownership practical for a small venue team.
 
 ## Source material
 
@@ -81,7 +81,7 @@ The Bloomscroll reference informs cinematic scale, restrained navigation, tactil
 - Production site: [https://zemabar.com/](https://zemabar.com/), hosted by GitHub Pages.
 - Inquiry delivery: Formspree form `xdaqrwyo`, project `Zema Vinyl Lounge Website`.
 - Complete film: privacy-enhanced YouTube embed for video `He3yv-EXuRk`.
-- Editorial tooling: website editor for repository-backed content and a Cloudflare Access/R2 uploader for automatic media releases.
+- Editorial tooling: website editor for repository-backed content and a session-protected R2 uploader for automatic media releases.
 - Regression coverage: content and documentation contracts, workflow checks, uploader Worker checks, and Playwright coverage for accessibility, responsive layout, scrubbing, SEO, forms, and media delivery. [Quality assurance](QUALITY_ASSURANCE.md) owns the coverage details and release checklist.
 
 ## Success criteria
