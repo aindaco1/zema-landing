@@ -13,6 +13,8 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
   const db=await mf.getD1Database('TEST');
   const sql=readFileSync(new URL('auth.sql',import.meta.url),'utf8');
   await db.batch(sql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
+  const websiteSql=readFileSync(new URL('website.sql',import.meta.url),'utf8');
+  await db.batch(websiteSql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
   const origin='https://dashboard.example.test',site='https://public.example.test';
   const owners=['first@example.test','second@example.test'];
   let mail,proof=true,media;
@@ -27,8 +29,16 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
   const real=globalThis.fetch;
   t.after(()=>{globalThis.fetch=real;});
   globalThis.fetch=async(url,options)=>{
+    if(url===site+'/assets/venue.json'){
+      assert.equal(options.redirect,'manual');
+      return Response.json({sha:'a'.repeat(64),values:{title:'Test site'}});
+    }
     if(String(url).includes('siteverify'))return Response.json({success:proof,action:'zema_admin',hostname:'public.example.test'});
-    if(String(url).includes('api.resend.com')){mail=JSON.parse(options.body);return Response.json({id:'mock'});}
+    if(String(url).includes('api.resend.com')){
+      assert.equal(options.redirect,'manual');
+      mail=JSON.parse(options.body);
+      return Response.json({id:'mock'});
+    }
     throw Error('Unexpected network request');
   };
   const call=(path,data,session={},source=origin)=>worker.fetch(new Request(origin+path,{
@@ -61,6 +71,9 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
   assert.equal((await call(path)).status,401);
   for(const email of owners){
     const session=await signIn(email);
+    const opened=await call('/admin/forms/website/api/open',undefined,session);
+    assert.equal(opened.status,200);
+    assert.equal((await opened.json()).values.title,'Test site');
     const add={op:'add',email:user};
     assert.equal((await call(path,add,{cookie:session.cookie})).status,401);
     assert.equal((await call(path,add,session,site)).status,401);
