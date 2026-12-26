@@ -1,0 +1,42 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "zema-forms",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-08-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../.wrangler/venue-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "vars": {
+    "SITE_BASE": "https://zemabar.com",
+    "API_BASE": "https://zema-forms.jogo.workers.dev",
+    "ACCESS_ISSUER": "https://alonsoflix.cloudflareaccess.com",
+    "FORM_FROM": "ZEMA Vinyl Lounge <community@dustwave.xyz>"
+  },
+  "d1_databases": [
+    {
+      "database_id": "d271ce02-3b18-4b1b-b3f8-e95675ccf330",
+      "database_name": "zema-forms",
+      "binding": "INQUIRIES"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "INQUIRY_LIMIT",
+      "namespace_id": "68262917",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
+}

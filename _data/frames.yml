@@ -132,6 +132,7 @@ inquiry:
   video_mp4: /assets/media/editorial/zema-inquiry-scrub.mp4
   focal_x: 50
   focal_y: 50
+  form_slot: inquiry
   form_action: https://formspree.io/f/xdaqrwyo
 film:
   production:

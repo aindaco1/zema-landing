@@ -102,6 +102,7 @@ for (const [index, studio] of (frames.film?.production || []).entries()) {
   checkText(studio.name, `film.production.${index}.name`);
   checkHttps(studio.url, `film.production.${index}.url`);
 }
+check(frames.inquiry?.form_slot === "inquiry", "the venue form slot must remain fixed");
 check(frames.inquiry?.form_action === "https://formspree.io/f/xdaqrwyo", "the service-owned Formspree endpoint must remain unchanged");
 
 check(manifest.version === 1, "media slot manifest version must be 1");
@@ -138,7 +139,7 @@ for (const mediaSource of pages.media || []) {
   check(mediaSource.output === toPublicPath(mediaSource.input), `Pages CMS media source ${mediaSource.name} must write root-relative editorial URLs`);
 }
 const pagesSource = fs.readFileSync(pagesPath, "utf8");
-for (const protectedName of ["form_action", "zema-logo", "zema-icon", "zema-vinyl-cursor"]) {
+for (const protectedName of ["form_action", "form_slot", "zema-logo", "zema-icon", "zema-vinyl-cursor"]) {
   check(!pagesSource.includes(protectedName), `Pages CMS must not expose protected field or asset: ${protectedName}`);
 }
 

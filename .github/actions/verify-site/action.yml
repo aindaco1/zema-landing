@@ -43,4 +43,4 @@ runs:
       shell: bash
       env:
         JEKYLL_ENV: production
-      run: bundle exec jekyll build
+      run: npm run build:production
