@@ -1,4 +1,5 @@
 import { definitionIssues, localizeForm, validateAnswers, normalizeRecipients } from '../../_includes/dust-wave-platform/packages/form-core/src/contract.js';
+import { renderNoticeHtml } from '../../_includes/dust-wave-platform/packages/worker-core/src/email-notice.js';
 import { prepareResendEmail } from '../../_includes/dust-wave-platform/packages/worker-core/src/email.js';
 
 const recipient = 'bar@hotelzazz.com';
@@ -53,12 +54,19 @@ export function validate(form, answers) {
   if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count)<1)) result.invalid.push('guest_count');
   return result;
 }
+const brand = {
+  name:'ZEMA Vinyl Lounge', display:'serif', canvas:'#000000',
+  surface:'#120b16', ink:'#f2ead5', accent:'#e26177'
+};
+
 export function notice(form, values) {
-  const text = project(form).fields.map(f => {
+  const blocks = project(form).fields.map(f => {
     const value = values[f.id];
     const answer = f.options?.find(o=>o.id===value)?.label ?? value;
-    return f.label+'\n'+(answer || 'Not specified');
-  }).join('\n\n');
-  return prepareResendEmail({subject:'New ZEMA Vinyl Lounge venue inquiry', text},
+    return { label:f.label, value:answer || 'Not specified' };
+  });
+  const text = blocks.map(field => field.label+'\n'+field.value).join('\n\n');
+  const html = renderNoticeHtml(brand, {heading:'Venue inquiry', blocks});
+  return prepareResendEmail({subject:'New ZEMA Vinyl Lounge venue inquiry', text, html},
     {replyTo:values.email});
 }
