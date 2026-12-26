@@ -45,7 +45,7 @@ export async function release(db,receipt){
 export async function website(request,env,actor){
   const op=new URL(request.url).pathname.split('/').at(-1);
   check(request.method==='GET'?op==='open':request.method==='POST'&&['preview','save','discard','publish'].includes(op),'Unknown action.',404);
-  const res=await fetch(env.SITE_BASE+'/assets/venue.json',{redirect:'error',cache:'no-store'});
+  const res=await fetch(env.SITE_BASE+'/assets/venue.json',{redirect:'manual',cache:'no-store'});
   check(res.ok,'The website is unavailable.',503);
   const site=await res.json();
   check(/^[a-f0-9]{64}$/.test(site.sha)&&site.values,'Check the public content version.',503);

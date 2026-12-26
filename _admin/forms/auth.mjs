@@ -42,7 +42,7 @@ async function sendLink(env,email,token){
   const note='Use this link once within 15 minutes. If you didn’t request it, ignore this email.';
   const text=subject+'\n\n'+href+'\n\n'+note;
   const html=renderNoticeHtml(brand,{heading:'Website sign-in',blocks:[{label:'Open dashboard',href},note]});
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({from:env.FORM_FROM,to:[email],subject,text,html})});
   if(!response.ok || !(await response.json()).id)throw Error('Sign-in mail unavailable');
