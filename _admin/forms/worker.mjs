@@ -1,3 +1,4 @@
+import {website,publications} from './website.mjs';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { verifyTurnstile } from '../../_includes/dust-wave-platform/packages/worker-core/src/turnstile.js';
 import { readBoundedJson } from '../../_includes/dust-wave-platform/packages/worker-core/src/response-body.js';
@@ -24,7 +25,8 @@ async function authorized(request,env) {
   const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', env.ACCESS_ISSUER));
   const result = await jwtVerify(token, keys, {issuer:env.ACCESS_ISSUER,audience:env.ACCESS_AUD,
     algorithms:['RS256'],requiredClaims:['exp','sub','email']}).catch(()=>null);
-  return result?.payload.email === env.ADMIN_EMAIL;
+  const actor=result?.payload.email;
+  return actor && [env.ADMIN_EMAIL,env.VENUE_ADMIN_EMAIL].includes(actor) ? actor : null;
 }
 
 async function admin(request,env) {
@@ -160,20 +162,41 @@ export default {
         for (const [name,value] of Object.entries(headers)) response.headers.set(name,value);
         return response;
       }
+      const queue=pathname==='/api/forms/publications';
+      if (!local && (queue || pathname.startsWith('/admin/forms/website/api/'))) {
+        if (!['GET','POST'].includes(request.method)) return fail('method',405);
+        if (request.method==='POST' && (queue?source:source!==origin)) return fail('origin',403);
+        try {
+          if(queue)return json(await publications(request,env));
+          const actor=await authorized(request,env);
+          if(!actor)return fail('unauthorized',401);
+          return json(await website(request,env,actor));
+        } catch(error) {
+          if(error.status)return json({message:error.message},error.status);
+          throw error;
+        }
+      }
       if (request.method==='POST' && source!==origin) return fail('origin',403);
       if (!['GET','POST'].includes(request.method) && !(request.method==='HEAD' && !pathname.startsWith('/api/'))) return fail('method',405);
       if (pathname==='/api/forms/review' && review(env) && request.method==='POST')
         return json({ok:true},200,{'Set-Cookie':'venue_review='+env.SESSION+'; HttpOnly; SameSite=Strict; Path=/api/forms/admin'});
+      if (local && env.VENUE_REVIEW && pathname.startsWith('/api/forms/admin/website/')) {
+        if (!await authorized(request,env)) return fail('unauthorized',401);
+        const data=request.method==='POST'?await readBoundedJson(request,65536).catch(()=>null):undefined;
+        if (request.method==='POST'&&!data)return fail('invalid',422);
+        return env.VENUE_REVIEW.fetch(new Request(request.url,{method:request.method,body:JSON.stringify(data)}));
+      }
       if (pathname===(local?'/api/forms/admin':'/admin/forms/api')) return await admin(request,env);
       if (request.method!=='POST' && env.ASSETS) {
         if (local) return env.ASSETS.fetch(request);
         if (!pathname.startsWith('/admin/forms/') || !await authorized(request,env)) return fail('unauthorized',401);
         const url=new URL(request.url);
         if (pathname==='/admin/forms/') url.pathname+='admin.html';
+        if (pathname==='/admin/forms/website/') url.pathname='/admin/forms/venue.html';
         const asset=await env.ASSETS.fetch(new Request(url,request));
         const response=new Response(asset.body,asset);
         response.headers.set('Cache-Control','private, no-store');
-        response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline' https://zemabar.com; font-src 'self' https://zemabar.com");
+        response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; img-src 'self' https://zemabar.com data:; style-src 'self' 'unsafe-inline' https://zemabar.com; font-src 'self' https://zemabar.com");
         return response;
       }
       return fail('not_found',404);

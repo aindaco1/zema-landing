@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      content:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -22,6 +27,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.content && 'main' || github.sha }}
           submodules: true
 
       - name: Verify site

@@ -47,7 +47,7 @@ jobs:
       - name: Install deterministic image encoder
         run: |
           sudo apt-get update
-          sudo apt-get install --yes webp
+          sudo apt-get install --yes webp ffmpeg
 
       - name: Verify media encoders
         run: |

@@ -9,7 +9,7 @@ Live production site: [https://zemabar.com/](https://zemabar.com/)
 - Jekyll, Liquid/HTML, compressed SCSS, and framework-free JavaScript.
 - Static deployment to GitHub Pages through pinned GitHub Actions.
 - Structured public content in `_data/frames.yml`.
-- Pages CMS editing backed by Git commits, with service and brand fields protected.
+- [Website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) with approved Git releases, with service and brand fields protected.
 - Access-protected raw-master upload to private R2 with automatic test-gated media releases.
 - Local all-intra H.264 derivatives for scroll scrubbing; local WebP fallbacks.
 - Privacy-enhanced, intent-loaded YouTube player for the complete film.
@@ -40,7 +40,7 @@ npm run test:accessibility
 npm run test:seo
 ```
 
-The complete gate validates content/CMS ownership, documentation, and workflows, type-checks and tests the uploader Worker, and runs the browser suite against a production-mode build. See [Quality assurance](docs/QUALITY_ASSURANCE.md) for test coverage, the responsive matrix, manual release checks, and diagnosis.
+The complete gate validates content/editor ownership, documentation, and workflows, type-checks and tests the uploader Worker, and runs the browser suite against a production-mode build. See [Quality assurance](docs/QUALITY_ASSURANCE.md) for test coverage, the responsive matrix, manual release checks, and diagnosis.
 
 ## Documentation
 
@@ -49,3 +49,5 @@ The [project handbook](docs/README.md) owns the guide directory, canonical-sourc
 Read [AGENTS.md](AGENTS.md) before changing the project, then follow the [agent playbook](docs/AGENT_PLAYBOOK.md) and the relevant specialist guide.
 
 Use the [operations runbook](docs/OPERATIONS.md) for deployment, rollback, domains, and external services. Confirm changing venue facts with the owner before public launch.
+
+See [Website editor review](docs/OPERATIONS.md#review-the-website-editor-locally) for the local content dashboard and draft workflow.

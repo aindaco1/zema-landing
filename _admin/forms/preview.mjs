@@ -3,6 +3,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extname } from 'node:path';
+import { service } from './venue.mjs';
 import { starter, valid } from './model.mjs';
 
 const mime = {'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8',
@@ -18,12 +19,18 @@ const routes = {
   '/admin/forms/multi-item-input-browser.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/multi-item-input-browser.js',
   '/admin/forms/':'admin.html', '/admin/forms/admin.js':'admin.js'
 };
-async function assets(request) {
+async function assets(request,website) {
   const {pathname} = new URL(request.url);
-  const file = routes[pathname] || (/^\/assets\/[\w./-]+$/.test(pathname) && '../../.wrangler/review'+pathname);
+  if(website&&pathname==='/admin/forms/venue.js'){
+    return new Response(website,{headers:{'Content-Type':'text/javascript','Cache-Control':'no-store'}});
+  }
+  const venueFiles={'/admin/forms/website/':'venue.html','/admin/forms/venue.css':'venue.css'};
+  const file = (website&&venueFiles[pathname]) || routes[pathname] || (/^\/assets\/[\w./-]+$/.test(pathname) && '../../.wrangler/review'+pathname);
   if (!file) return new Response('Outside the review',{status:404});
-  const data = await readFile(new URL(file,import.meta.url)).catch(()=>null);
+  let data = await readFile(new URL(file,import.meta.url)).catch(()=>null);
   if (!data) return new Response('Not found',{status:404});
+  if(website&&file==='admin.html')data=Buffer.from(data.toString().replace('<strong>ZEMA / FORMS</strong>',
+    '<strong>ZEMA / FORMS</strong><a href="/admin/forms/website/">Website editor</a>'));
   const headers = {'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store',
     'Content-Security-Policy':"connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     'Accept-Ranges':'bytes'};
@@ -35,7 +42,9 @@ async function assets(request) {
   return new Response(data.subarray(start,end+1),{status:206,headers});
 }
 
-export async function preview(port=18810) {
+export async function preview(port=18810,folder=null) {
+  const website=folder&&(await build({entryPoints:[fileURLToPath(new URL('venue.js',import.meta.url))],
+    bundle:true,format:'esm',target:'es2022',platform:'browser',write:false})).outputFiles[0].text;
   const origin = 'http://127.0.0.1:'+port;
   const built = await build({entryPoints:[fileURLToPath(new URL('worker.mjs',import.meta.url))],
     bundle:true,format:'esm',target:'es2022',platform:'browser',write:false});
@@ -43,7 +52,7 @@ export async function preview(port=18810) {
     name:'venue-review',modules:true,script:built.outputFiles[0].text,compatibilityDate:'2026-08-28',
     d1Databases:['INQUIRIES'],bindings:{SITE_BASE:origin,SESSION:crypto.randomUUID(),MODE:'review',
       FORM_FROM:'ZEMA Vinyl Lounge <inquiry@example.test>'},
-    outboundService:()=>new Response(null,{status:403}), serviceBindings:{ ASSETS:assets }
+    outboundService:()=>new Response(null,{status:403}), serviceBindings:{ ASSETS:req=>assets(req,website),...(folder?{VENUE_REVIEW:service(folder)}:{}) }
   }]}));
   try {
     const db=await mf.getD1Database('INQUIRIES');
@@ -58,6 +67,8 @@ export async function preview(port=18810) {
   } catch (error) { await mf.dispose(); throw error; }
 }
 if (import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const {origin}=await preview(Number(process.env.FORMS_PORT||18810));
+  const folder=process.argv.includes('--website')?'.cache/venue-review':null;
+  const {origin}=await preview(Number(process.env.FORMS_PORT||(folder?18812:18810)),folder);
+  if(folder)console.log('Website '+origin+'/admin/forms/website/ · Local drafts only');
   console.log('Venue '+origin+'/#inquire · Editor '+origin+'/admin/forms/ · Temporary storage, outbound mail blocked');
 }

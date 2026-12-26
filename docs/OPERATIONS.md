@@ -18,7 +18,7 @@
 | Formspree rollback | `xdaqrwyo` in `Zema Vinyl Lounge Website` |
 | Complete film | YouTube `He3yv-EXuRk` via `youtube-nocookie.com` |
 | Events source | Hotel Zazz events calendar, targeted to “Zazzy Events” |
-| Content editor | [Pages CMS app](https://app.pagescms.org/), configured by `.pages.yml` |
+| Content editor | [ZEMA website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) |
 | Raw-master storage | Private Cloudflare R2 bucket `zema-media-masters` |
 | Media upload | Access-protected `zema-media-uploader` Worker |
 | Private source stream | Bearer-only `zema-media-source` Worker → `media-release.yml` |
@@ -69,13 +69,13 @@ Never rewrite project history to “reset” a design. Earlier prototypes are pa
 
 ### Change copy, hours, links, phone, address, or credits
 
-1. Sign into the [Pages CMS app](https://app.pagescms.org/) with the GitHub account authorized for `aindaco1/zema-landing`, then open **ZEMA site content**.
-2. Edit and save. Pages CMS commits `_data/frames.yml` directly; it does not maintain a second copy of the content.
-3. Watch the Pages workflow. Its content, documentation, Worker, browser, and build checks must pass before deployment.
-4. Inspect visible content and JSON-LD on production.
-5. Confirm time-sensitive facts with the venue before saving them.
+1. Sign in to the [website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) with an approved Cloudflare Access email. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
+2. Update the display hours, weekday checkboxes and opening and closing times together. Confirm time-sensitive changes with the venue.
+3. **Save draft** shares a private draft with the other venue admin. **Preview** shows the page with still images and inactive forms. Check desktop and phone. Unsaved previews cannot be published.
+4. Choose **Publish** in the preview and confirm within 15 minutes. The publication workflow checks every 15 minutes. Allow time for the queue, tests and Pages deployment. Reload the editor, then verify the public page and structured data.
+5. If another person saved or a media release changed the source, copy the pending edits before reloading. Compare against the new site before discarding a stale draft and reapplying the edits.
 
-Developers can still edit `_data/frames.yml` directly and use the normal pull-request flow. Do not hard-code a second copy in a template or script. Formspree/service fields and official brand assets are intentionally absent from Pages CMS; change them through reviewed source work.
+Developers can edit `_data/frames.yml` in a reviewed pull request. The editor excludes service and brand fields. **Inquiries** opens the separate form dashboard.
 
 ### Change CSS, JavaScript, scrub media, soundtrack, pointer, or inquiry poster
 
@@ -86,9 +86,9 @@ Developers can still edit `_data/frames.yml` directly and use the normal pull-re
 
 The version currently covers CSS, JavaScript, scrub media, soundtrack sources, the pointer, hero poster, and inquiry poster. For an unversioned logo, gallery poster, film poster, icon, or social image replacement, prefer a new filename or explicitly verify cache invalidation.
 
-### Replace a web-ready editorial asset
+### Update animations
 
-Pages CMS may upload already optimized images, MP4, WebM, or M4A files inside `assets/media/editorial/`. Use a new safe filename so caches cannot retain a same-name replacement, update the corresponding field, and wait for the full Pages release gate. Do not upload raw masters or ordinary long-GOP video through this path.
+In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zema-media-uploader.jogo.workers.dev/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
 
 ### Replace media from a raw master
 
@@ -116,6 +116,25 @@ Use the [owner dashboard](https://zema-forms.jogo.workers.dev/admin/forms/) to
 change labels, optional questions and delivery recipients. Check the stored
 version and preview before publishing. Update the venue model, embed and
 contract tests together for changes to the required core fields.
+
+### Review the website editor locally
+
+Run `npm run preview:content`. Visit
+[Website content](http://127.0.0.1:18812/admin/forms/website/) and choose
+**Open local admin**. The **Inquiries** link opens the separate form editor.
+Use the section list for venue details, opening hours and FAQs, gallery
+captions and focal points, film credits, metadata and inquiry copy.
+Introduction paragraphs, visitor notes and answers support inline formatting.
+Use **Add paragraph** for a new paragraph. Update both the display label and
+the structured weekday and time fields when hours change.
+
+**Save draft** stores a private copy in `.cache/venue-review/` on this computer.
+**Preview** renders the current changes using Jekyll. Desktop and phone modes
+are static and cannot submit inquiries. **Undo edits** restores the last save.
+**Discard draft** restores the checked-out content. A conflicting revision
+requires reopening the editor. Keep a copy of unsaved text first.
+
+Local drafts stay on this machine. Only the hosted editor can queue publication. Media links open the live uploader.
 
 ### Review the venue form locally
 
@@ -150,7 +169,7 @@ inbox, the editor, version checks, retries and 90-day cleanup.
   Initialize an empty database once with the validated starter as version 1
   and its matching config. Never reseed a production inbox.
 - Keep the Cloudflare Access application scoped to `zema-forms.jogo.workers.dev/admin/forms`
-  and its descendants. Bind `ACCESS_AUD` and `ADMIN_EMAIL` for the venue owner.
+  and its descendants. Bind `ACCESS_AUD`, `ADMIN_EMAIL` and `VENUE_ADMIN_EMAIL`. Keep the exact two emails in the shared Access policy for the dashboard and uploader. Revoke access at both layers.
   These checks are independent of the uploader. Keep the public inquiry endpoint
   outside Access. Require the exact site origin, managed Turnstile keys for
   `zemabar.com` and the `inquiry` action. Bind `TURNSTILE_SITE_KEY`,
@@ -238,13 +257,12 @@ Do not point DNS at GitHub Pages before the domain is verified and assigned to t
 
 ## External-service runbooks
 
-### Pages CMS
+### Website editor release
 
-- `.pages.yml` is the schema and editable-boundary source. Keep `settings.content.merge: true` so unmanaged service fields survive CMS saves.
-- The CMS edits only `_data/frames.yml` and `assets/media/editorial/`; it cannot delete the content file or edit Formspree, logos, favicon, or pointer assets.
-- Media fields serialize the configured root-relative `/assets/media/editorial/...` public URL. The validator and raw-media processor derive that value from each repository-relative manifest output; do not hand-maintain a second path mapping.
-- Four hero beats and three gallery movements are fixed structural counts. Visitor notes, FAQs, credits, and production links remain reorderable.
-- A Pages CMS save is a Git commit, not a live database mutation. Confirm the resulting commit, Pages run, and deployed public page separately.
+- Record the current Forms and uploader Worker versions and a D1 bookmark. Apply only the additive [website schema](../_admin/forms/website.sql) to `zema-forms`. Keep the inquiry tables and credentials intact.
+- Run `node _admin/forms/assets.mjs admin` and release the Worker with `_admin/forms/wrangler.jsonc`. Deploy the uploader separately if its slot links change. Keep credentials in Worker secrets.
+- The [scheduled workflow](../.github/workflows/content.yml) uses a repository, branch, workflow and audience scoped GitHub identity. Only an explicitly approved draft leaves D1. The commit step revalidates YAML and source hash and pushes only `_data/frames.yml`. Pages builds the tested site from main. Run the workflow manually to check the queue or recover a missing receipt. A rejected revision stays editable. For a committed revision whose build failed, inspect the run, fix the cause and rerun Pages.
+- For rollback, pause the publishing workflow, restore the prior Worker versions, revert the source commit through Git and rerun Pages. Leave draft and history tables intact. Keep the external CMS disconnected.
 
 ### Cloudflare media uploader
 

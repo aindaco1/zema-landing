@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Website editor · ZEMA Vinyl Lounge</title>
+<link rel="stylesheet" href="/assets/css/main.css">
+<link rel="stylesheet" href="/admin/forms/venue.css">
+</head>
+<body>
+  <header>
+    <a href="/" target="_blank" rel="noopener"><img src="/assets/media/zema-logo-white.webp" alt="ZEMA Vinyl Lounge"></a>
+    <nav aria-label="Dashboard"><a href="/admin/forms/website/" aria-current="page">Website</a><a href="/admin/forms/">Inquiries</a></nav>
+    <span class="badge">Local review</span>
+  </header>
+  <main>
+    <button id="login">Open local admin</button>
+    <p id="status" role="alert"></p>
+    <div id="workspace" hidden>
+      <div class="top">
+        <div><span class="eyebrow">Venue dashboard</span><h1>Website content</h1></div>
+        <div class="buttons"><span id="state" role="status"></span>
+          <button id="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Preview</button>
+          <button id="save" class="primary">Save draft</button></div>
+      </div>
+      <div class="layout">
+        <nav id="sections" aria-label="Website sections"></nav>
+        <div><section id="editor" aria-labelledby="title"></section>
+          <div class="foot"><span>Drafts stay on this computer.</span><button id="reset">Undo edits</button><button id="discard">Discard draft</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <dialog aria-label="Venue preview">
+    <div class="buttons"><strong>Page preview</strong><button data-size="100%">Desktop</button><button data-size="390px">Phone</button><button class="primary" id="publish" hidden>Publish</button><button id="close">Close</button></div>
+    <iframe title="ZEMA website preview" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  </dialog>
+  <script type="module" src="/admin/forms/venue.js"></script>
+</body>
+</html>

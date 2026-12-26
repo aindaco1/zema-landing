@@ -47,7 +47,7 @@ Documentation explains the system; it does not replace executable sources. When 
 | --- | --- |
 | Public copy, hours, contact details, credits, external URLs, form endpoint, and media paths | [`_data/frames.yml`](../_data/frames.yml) |
 | Public URL, asset cache version, and Jekyll configuration | [`_config.yml`](../_config.yml) |
-| Pages CMS editing schema and protected field/media boundary | [`.pages.yml`](../.pages.yml) |
+| website editor editing schema and protected field/media boundary | [`_admin/forms/fields.json`](../_admin/forms/fields.json) |
 | Raw-media slots, limits, focal paths, and canonical outputs | [`_admin/media-slots.json`](../_admin/media-slots.json) |
 | Page order and semantic composition | [`index.html`](../index.html), [`_layouts/`](../_layouts), and [`_includes/`](../_includes) |
 | Design tokens and component styles | [`assets/css/_theme70s.scss`](../assets/css/_theme70s.scss) and the remaining SCSS partials |

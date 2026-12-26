@@ -5,11 +5,12 @@ const { toPublicPath } = require("./media/contract");
 
 const root = path.resolve(__dirname, "..");
 const framesPath = path.join(root, "_data/frames.yml");
-const pagesPath = path.join(root, ".pages.yml");
+
 const slotsPath = path.join(root, "_admin/media-slots.json");
 
-const frames = YAML.parse(fs.readFileSync(framesPath, "utf8"));
-const pages = YAML.parse(fs.readFileSync(pagesPath, "utf8"));
+const contentSource = fs.readFileSync(process.argv[2] === "--draft" ? 0 : framesPath, "utf8");
+const frames = YAML.parse(contentSource);
+const fields = require("../_admin/forms/fields.json");
 const manifest = JSON.parse(fs.readFileSync(slotsPath, "utf8"));
 const failures = [];
 
@@ -42,6 +43,8 @@ function checkFocal(value, label) {
   check(Number.isFinite(value) && value >= 0 && value <= 100, `${label} must be between 0 and 100`);
 }
 
+// Jekyll's YAML loader treats bare HH:MM as a sexagesimal number.
+check(!/^\s*(?:opens|closes):\s*\d\d:\d\d\b/m.test(contentSource), "Quote all opening and closing times");
 checkText(frames.site_title, "site_title");
 checkText(frames.tagline, "tagline");
 checkText(frames.seo?.title, "seo.title");
@@ -130,17 +133,10 @@ for (const slot of manifest.slots || []) {
   }
 }
 
-check(pages.settings?.content?.merge === true, "Pages CMS must merge unmanaged service fields");
-const contentFile = (pages.content || []).find((item) => item.path === "_data/frames.yml");
-check(Boolean(contentFile), "Pages CMS must edit _data/frames.yml directly");
-check(contentFile?.operations?.delete === false, "Pages CMS must not allow deleting the content source");
-for (const mediaSource of pages.media || []) {
-  check(mediaSource.input === "assets/media/editorial", `Pages CMS media source ${mediaSource.name} must stay inside editorial media`);
-  check(mediaSource.output === toPublicPath(mediaSource.input), `Pages CMS media source ${mediaSource.name} must write root-relative editorial URLs`);
-}
-const pagesSource = fs.readFileSync(pagesPath, "utf8");
+check(fields.some(f=>f.name==="intro") && fields.length===19, "Check editable venue fields");
+const editorSource = JSON.stringify(fields);
 for (const protectedName of ["form_action", "form_slot", "zema-logo", "zema-icon", "zema-vinyl-cursor"]) {
-  check(!pagesSource.includes(protectedName), `Pages CMS must not expose protected field or asset: ${protectedName}`);
+  check(!editorSource.includes(protectedName), `Website editor must not expose protected field or asset: ${protectedName}`);
 }
 
 if (failures.length) {
