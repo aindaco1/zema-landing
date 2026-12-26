@@ -717,6 +717,23 @@
   clip-path: inset(50%);
 }
 
+.inquiry-form [hidden] {
+  display: none;
+}
+
+.inquiry-form [data-venue-privacy] {
+  margin: 1.5rem 0 1rem;
+}
+
+.inquiry-form [data-verification] {
+  width: min(100%, 300px);
+  min-width: 0;
+}
+
+.inquiry-form [data-verification] button:disabled {
+  cursor: default;
+}
+
 .inquiry-form__finish {
   margin-top: 2rem;
 }

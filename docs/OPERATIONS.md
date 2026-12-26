@@ -14,7 +14,8 @@
 | Production site | [https://zemabar.com/](https://zemabar.com/) |
 | Redirect alias | `https://www.zemabar.com/` |
 | Pages source | GitHub Actions workflow on `main` |
-| Formspree form | `xdaqrwyo` in `Zema Vinyl Lounge Website` |
+| Venue inquiries | [Protected editor](https://zema-forms.jogo.workers.dev/admin/forms/) and separate `zema-forms` Worker |
+| Formspree rollback | `xdaqrwyo` in `Zema Vinyl Lounge Website` |
 | Complete film | YouTube `He3yv-EXuRk` via `youtube-nocookie.com` |
 | Events source | Hotel Zazz events calendar, targeted to “Zazzy Events” |
 | Content editor | [Pages CMS app](https://app.pagescms.org/), configured by `.pages.yml` |
@@ -45,7 +46,7 @@ Open [http://127.0.0.1:4000/](http://127.0.0.1:4000/). The root path matches the
 Create a one-off production build:
 
 ```sh
-JEKYLL_ENV=production bundle exec jekyll build
+JEKYLL_ENV=production npm run build:production
 ```
 
 Generated `_site/`, dependencies, reports, traces, and local caches are ignored and must not be committed.
@@ -111,11 +112,51 @@ Start in `assets/css/_theme70s.scss`; reuse `%page-gutters`, `%utility-label`, a
 
 ### Add or change a form field
 
-1. Update `_includes/frame-form.html` with a real label and explicit required/optional copy.
-2. Confirm the field name in Formspree submissions.
-3. Update form accessibility tests.
-4. Test native validation, enhanced success, enhanced failure, and no-JavaScript POST.
-5. Never add a secret token to markup or JavaScript.
+Use the [owner dashboard](https://zema-forms.jogo.workers.dev/admin/forms/) to
+change labels, optional questions and delivery recipients. Check the stored
+version and preview before publishing. Update the venue model, embed and
+contract tests together for changes to the required core fields.
+
+### Review the venue form locally
+
+Run `npm run preview:inquiry` with the pinned submodule, Ruby dependencies and
+`npm ci` installed. Open [Inquire](http://127.0.0.1:18810/#inquire) and the
+[local editor](http://127.0.0.1:18810/admin/forms/). Choose **Open local admin**.
+Edit a question, save a draft, publish and reload the inquiry tab. Use test
+data and **Verify locally**. Refresh the inbox to inspect the addressed message.
+**Send submissions to** starts with `bar@hotelzazz.com`. Enter or paste up to
+five addresses, or remove all addresses for inbox-only collection. Save to
+stage changes. Publish to apply them to new inquiries. Each recipient gets
+a separate full message with the guest as Reply-To. Removed addresses are
+skipped on retry. The inbox shows the published list and per-address status.
+The temporary D1 database is discarded at shutdown. Miniflare blocks outbound
+delivery and the review uses no venue, Cloudflare or mail credentials.
+
+### Release venue inquiries
+
+The [Pages build](../.github/actions/verify-site/action.yml) uses `npm run build:production`.
+It enables the [Liquid embed](../_includes/inquiry-embed.html) and copies two public
+scripts. The ordinary development build retains the Formspree fallback.
+The [venue adapter](../_admin/forms/model.mjs) owns field constraints and the
+initial recipient. The [Worker](../_admin/forms/worker.mjs) owns intake, the private
+inbox, the editor, version checks, retries and 90-day cleanup.
+
+- Deploy the Worker before Pages with `node _admin/forms/assets.mjs admin`
+  then `npx wrangler deploy --config _admin/forms/wrangler.jsonc` after testing.
+  Its independent D1 binding uses [this schema](../_admin/forms/schema.sql).
+  Initialize an empty database once with the validated starter as version 1
+  and its matching config. Never reseed a production inbox.
+- Keep the Cloudflare Access application scoped to `zema-forms.jogo.workers.dev/admin/forms`
+  and its descendants. Bind `ACCESS_AUD` and `ADMIN_EMAIL` for the venue owner.
+  These checks are independent of the uploader. Keep the public inquiry endpoint
+  outside Access. Require the exact site origin, managed Turnstile keys for
+  `zemabar.com` and the `inquiry` action. Bind `TURNSTILE_SITE_KEY`,
+  `TURNSTILE_SECRET_KEY` and a domain-scoped sending-only `RESEND_API_KEY`.
+  The local review session must never be configured on the Worker.
+- Verify the public endpoint and protected editor separately. Check actual
+  delivery and Reply-To with authorized test data. Without JavaScript, the
+  phone fallback is available. For rollback restore the previous Pages artifact,
+  then pause intake while retaining the inbox and existing jobs.
 
 ## Deployment
 
@@ -227,7 +268,7 @@ npx wrangler r2 bucket lifecycle list zema-media-masters
 
 Pass secret values through the interactive prompts; do not place them in shell history. Remove the downloaded/generated PEM files after the Worker secret is confirmed. The admin deployment validates Cloudflare's Access JWT in addition to the edge policy and does not expose `/pipeline/source`. The source deployment rejects admin routes and serves only the bearer-protected `/pipeline/source` plus its health check.
 
-### Formspree
+### Formspree rollback
 
 - Endpoint is public by design; credentials are not required in code.
 - Confirm recipient verification, spam settings, allowed domains, and notification delivery in the Formspree project.

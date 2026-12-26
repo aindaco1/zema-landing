@@ -36,6 +36,7 @@ npx playwright install chromium
 | --- | --- |
 | `npm run test:docs` | Required handbook files, duplicate headings, trailing whitespace, and relative links |
 | `npm run test:content` | Pages CMS, public-content, service-boundary, and nine-slot media-manifest contract |
+| `npm run test:inquiry` | Separate [form review](OPERATIONS.md#review-the-venue-form-locally) build, contract, delivery, editor and mobile checks |
 | `npm run test:uploader` | Worker types, both deployment dry-run bundles, and seven Miniflare/R2 request tests |
 | `npm run test:workflows` | GitHub Actions syntax, expression contexts, shell, and dependency checks |
 | `npm test` | Content, documentation, workflow, Worker, and complete 16-test browser release gate |
@@ -128,6 +129,7 @@ At each size the test asserts zero document/section overflow, usable header gutt
 | Scroll geometry or scrub controller | `npm test` | Repeated forward/reverse real-browser scrub |
 | Video/audio/poster replacement | Full decode, metadata/keyframe checks, `npm test` | Editorial first/last frames and production range request |
 | Pages CMS schema or editable boundary | `npm run test:content`, `npm test` | Pages CMS save/preview and generated commit scope |
+| Venue module and question changes | `npm run test:inquiry`, `npm test` | [Review locally](OPERATIONS.md#review-the-venue-form-locally) with sample data |
 | Uploader, R2, Access, or GitHub App bridge | `npm run test:uploader`, `npm test` | Authenticated multipart upload, cancellation, release dispatch, and secret-free logs |
 | Raw-media processor/workflow | Temp-source transcode, `npm test` | GitHub run, report artifact, generated diff, live ranges, and rollback commit |
 | Form fields or Formspree behavior | `npm run test:accessibility`, `npm test` | Live success/failure delivery and no-JS POST |
@@ -141,8 +143,8 @@ At each size the test asserts zero document/section overflow, usable header gutt
 ### Content and conversion
 
 - Confirm hours, happy hour, last call, food, parking, reservation guidance, address, phone, and event link with the venue.
-- Submit the production Formspree form and confirm delivery to the intended verified recipient.
-- Disable JavaScript and confirm the form can still post normally.
+- With approval, submit one synthetic inquiry and check the inbox and provider delivery event for each published recipient.
+- Disable JavaScript and check the phone fallback on the production module. Check native POST only on the rollback build.
 - Open address, phone, Instagram, Events, Dust Wave, and Phantasmagoria links.
 - Check that copy describes the venue rather than the implementation.
 

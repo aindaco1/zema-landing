@@ -486,6 +486,8 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const button = form.querySelector("button[type='submit']");
+      if (button.disabled || form.hasAttribute("aria-busy")) return;
+      form.setAttribute("aria-busy", "true");
       const originalMarkup = button.innerHTML;
 
       button.disabled = true;
@@ -494,22 +496,29 @@
       formStatus.textContent = "";
       formStatus.setAttribute("role", "status");
 
-      window.fetch(form.action, {
+      const data = new FormData(form);
+      const moduleForm = form.hasAttribute("data-venue-module");
+      const pending = moduleForm ? form.venue.send(data) : window.fetch(form.action, {
         method: "POST",
-        body: new FormData(form),
+        body: data,
         headers: { Accept: "application/json" }
       }).then(function (response) {
         if (!response.ok) throw new Error("Form submission failed");
         form.reset();
         formStatus.setAttribute("role", "status");
         formStatus.textContent = "Your inquiry is on the record. The ZEMA team will be in touch.";
-      }).catch(function () {
+      });
+      pending.catch(function () {
         formStatus.setAttribute("role", "alert");
-        formStatus.textContent = "We could not send that inquiry. Please try again or call " + supportPhone + ".";
+        formStatus.textContent = moduleForm
+          ? "We could not confirm receipt. Retry with the same details or call " + supportPhone + "."
+          : "We could not send that inquiry. Please try again or call " + supportPhone + ".";
       }).finally(function () {
-        button.disabled = false;
+        form.removeAttribute("aria-busy");
         button.removeAttribute("aria-disabled");
         button.innerHTML = originalMarkup;
+        if (moduleForm) form.venue.reset();
+        else button.disabled = false;
       });
     });
   }

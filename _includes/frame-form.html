@@ -12,9 +12,17 @@
     <p>{{ include.inquiry.copy }}</p>
   </div>
 
-  <form action="{{ include.inquiry.form_action }}" method="post" class="inquiry-form" data-inquiry-form data-phone-display="{{ include.phone }}" aria-describedby="form-instructions">
-    <input type="hidden" name="_subject" value="New ZEMA Vinyl Lounge venue inquiry">
+  {% assign action = include.inquiry.form_action %}
+  {% if site.inquiry_forms %}
+    {% assign action = include.inquiry.form_slot | prepend: "/api/forms/" | prepend: site.inquiry_api %}
+    <script type="module" src="/api/forms/embed.js?v={{ site.asset_version }}"></script>
+  {% endif %}
+  <form action="{{ action | escape }}" method="post" class="inquiry-form" data-inquiry-form{% if site.inquiry_forms %} data-venue-module{% endif %} data-phone-display="{{ include.phone | escape }}" aria-describedby="form-instructions">
     <p class="form-instructions" id="form-instructions"><span aria-hidden="true">*</span> Required fields</p>
+    {% if site.inquiry_forms %}
+      {% include inquiry-embed.html phone=include.phone %}
+    {% else %}
+    <input type="hidden" name="_subject" value="New ZEMA Vinyl Lounge venue inquiry">
     <div class="form-grid">
       <label>
         <span>Name <small>(required)</small></span>
@@ -52,12 +60,13 @@
         <textarea name="message" rows="6" required></textarea>
       </label>
     </div>
+    {% endif %}
     <div class="honeypot" aria-hidden="true">
       <label>Leave this field empty <input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label>
     </div>
     <div class="inquiry-form__finish">
-      <button class="button button--dark" type="submit">Send inquiry <span aria-hidden="true">↗</span></button>
+      <button class="button button--dark" type="submit"{% if site.inquiry_forms %} disabled{% endif %}>Send inquiry <span aria-hidden="true">↗</span></button>
     </div>
-    <p class="form-status" data-form-status role="status" aria-live="polite" aria-atomic="true"></p>
+    <p class="form-status" data-form-status tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></p>
   </form>
 </section>

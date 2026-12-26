@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Venue inquiries · ZEMA</title>
+<link rel="stylesheet" href="/assets/css/main.css">
+<link rel="stylesheet" href="/admin/forms/email-list.css">
+<style>
+  body{background:var(--ink);color:var(--cream);font:1rem/1.55 system-ui;max-width:74rem;margin:auto;padding:clamp(1rem,4vw,4rem)}
+  header,nav,.tools{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  header{border-bottom:1px solid;padding-bottom:1rem} header strong{letter-spacing:.18em}
+  h1,h2{font-family:"TAN Kindred ZEMA",serif;line-height:1.2;margin:1.5rem 0 .75rem}
+  h1{font-size:clamp(2rem,5vw,4rem)} h2{font-size:1.65rem}
+  p,pre{overflow-wrap:anywhere} pre{white-space:pre-wrap;font:inherit;margin-top:1rem}
+  button, input, textarea{min-height:44px;font:inherit;border:1px solid currentColor;padding:.55rem .8rem;border-radius:4px}
+  button{background:var(--cream);color:var(--ink);font-weight:700;cursor:pointer}
+  button.secondary{background:none;color:var(--cream)} a, #status,summary{color:var(--electric-blue)}
+  input,textarea{color:inherit;display:block;width:100%;background:#ffffff09;border-color:#f2ead570;margin:.25rem 0 .85rem}
+  input[type=checkbox]{width:auto;min-height:24px;display:inline;vertical-align:middle;margin:0 .5rem 0 0}
+  form,section{min-width:0}summary{cursor:pointer;padding:.75rem 0}
+  details, .tools{border-top:1px solid #f2ead550;margin:1rem 0;padding-top:.5rem}
+  [hidden]{display:none!important}#status{min-height:1.65rem;margin:1rem 0}
+  [data-extra]{margin:1rem 0;border-left:2px solid var(--electric-blue);padding-left:1rem}
+  @media(min-width:760px){main{display:grid;grid-template-columns:1fr 1fr;gap:4rem}}
+</style>
+<header><strong>ZEMA / FORMS</strong><a href="/#inquire" target="_blank" rel="noopener">View inquiry form ↗</a></header>
+<h1>Venue inquiries</h1>
+<p id="state">Sign in to manage the form and view inquiries.</p>
+<p id="status" role="status"></p>
+<button id="login" hidden>Open local admin</button>
+<main hidden>
+  <section>
+    <nav><h2>Inbox</h2><button class="secondary" id="refresh">Refresh</button></nav>
+    <p id="delivery"></p><div id="entries"></div>
+  </section>
+  <form>
+    <nav><h2>Form editor</h2><button type="button" id="pause" class="secondary"></button></nav>
+    <div id="settings"></div>
+    <details open><summary>Questions</summary><div id="questions"></div>
+    <button type="button" id="add" class="secondary">Add question</button></details>
+    <div class="tools"><button name="save" class="secondary">Save draft</button><button name="publish">Publish</button></div>
+  </form>
+</main>
+<script type="module" src="/admin/forms/admin.js"></script>
+</html>
