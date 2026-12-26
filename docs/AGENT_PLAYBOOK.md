@@ -30,7 +30,7 @@ Preserve the essential constraints in [AGENTS.md](../AGENTS.md), the section con
 | Request type | Start with | Also inspect | Required validation |
 | --- | --- | --- | --- |
 | Venue fact, CTA, credit, link | `_data/frames.yml` | head/schema templates and relevant test expectations | SEO + full regression |
-| Pages CMS field or media ownership | `.pages.yml` | `_data/frames.yml`, protected service/brand fields, content validator | Content contract + full regression |
+| website editor field or media ownership | `_admin/forms/fields.json` | `_data/frames.yml`, protected service/brand fields, content validator | Content contract + full regression |
 | Raw upload slot or derivative | `_admin/media-slots.json` | Worker, media scripts, workflow, media/operations guides | Worker + temp transcode + full regression |
 | Page order or semantic markup | `index.html` / `_includes/` | heading/landmark tests and experience guide | Accessibility + full regression |
 | Color, typography, spacing | `_theme70s.scss` | brand guide and typography tests | Full regression + visual review |

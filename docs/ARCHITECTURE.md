@@ -10,11 +10,11 @@
 
 ZEMA is a statically generated, single-page Jekyll site. Liquid templates render structured YAML content into semantic HTML; Jekyll compiles SCSS; one framework-free JavaScript file progressively enhances scroll media, audio, the YouTube facade, the custom pointer, and form feedback. GitHub Actions verifies and builds the site, and GitHub Pages serves the output over HTTPS.
 
-The public site has no application server, database, client-side router, package runtime, or analytics SDK. A separate authenticated editorial control plane uses Pages CMS for content commits and a Cloudflare Worker/R2 uploader for private raw masters; none of that code executes for public visitors.
+The public site has no application server, database, client-side router, package runtime, or analytics SDK. A separate authenticated editorial control plane uses website editor for content commits and a Cloudflare Worker/R2 uploader for private raw masters; none of that code executes for public visitors.
 
 ```mermaid
 flowchart LR
-    CMS["Pages CMS\nGitHub-authenticated editing"] --> A["_data/frames.yml\ncontent and service URLs"]
+    CMS["Website editor\nCloudflare Access and reviewed draft"] --> A["_data/frames.yml\ncontent and service URLs"]
     U["Cloudflare Access\nprotected uploader"] --> R2["Private R2 raw master\n30-day retention"]
     R2 --> S["Bearer-only source Worker"]
     S --> M["Media release Action\ntranscode and verify"]
@@ -42,7 +42,7 @@ flowchart LR
 | Styling | SCSS compiled and compressed by Jekyll | Shared tokens and primitives without a client runtime |
 | Interaction | Framework-free JavaScript | The behavior is small, page-specific, and based on native browser APIs |
 | Media | Local optimized derivatives plus local posters | Reliable scroll seeking and controlled LCP |
-| Content editing | Pages CMS over the Git repository | Owner-friendly editing without a runtime CMS or second content database |
+| Content editing | Access, D1 drafts and GitHub Actions | Private preview and a verified Git release |
 | Raw-media processing | Access-protected admin Worker, bearer-only source Worker, private R2, and GitHub Actions | Large-master upload, automatic derivatives, and test-gated publication without committing raw files |
 | Complete film | `youtube-nocookie.com` facade | Native video controls and captions without a second large local master |
 | Inquiry delivery | Formspree | Static-site-compatible delivery with native POST fallback |
@@ -57,7 +57,7 @@ See [the decision record](DECISIONS.md) for alternatives and tradeoffs.
 | --- | --- |
 | `_config.yml` | Host/base path, cache version, Sass and build exclusions |
 | `_data/frames.yml` | Public content model, venue facts, form endpoint, external links, film credits, and media paths |
-| `.pages.yml` | Pages CMS schema, editable fields, media boundaries, and commit behavior |
+| `_admin/forms/fields.json` | Venue field schema and fixed media slots |
 | `_admin/media-slots.json` | Shared upload/transcode/output contract for all nine editable media slots |
 | `_admin/uploader/` | Shared role-gated Worker code, private R2 multipart/source APIs, tests, framework-free admin UI, and both deployment configs |
 | `index.html` | Ordered page composition and the inline intro/gallery sections |
@@ -82,19 +82,30 @@ See [the decision record](DECISIONS.md) for alternatives and tradeoffs.
 
 ## Content and rendering model
 
-`_data/frames.yml` is the only public content model. Templates access it as `site.data.frames`; the same fields feed visible text, links, the form, audio sources, film metadata, social metadata, and LocalBusiness structured data. Pages CMS edits that file directly through repository commits; it does not introduce another content store.
+`_data/frames.yml` is the only public content model. Templates access it as `site.data.frames`; the same fields feed visible text, links, the form, audio sources, film metadata, social metadata, and LocalBusiness structured data.
 
 This avoids a common static-site failure mode: duplicating venue facts in visible HTML, metadata, and schema. Opening hours, address, phone, and Instagram should be changed in YAML and then verified in both rendered content and JSON-LD.
 
 The page has no client-side route. The production site is served from the root of `https://zemabar.com`, so `_config.yml` uses an empty `baseurl`. Liquid's `relative_url` and `absolute_url` filters keep root-relative assets and canonical metadata aligned with that origin.
 
-Pages CMS exposes copy, public links, the YouTube ID, reorderable visitor notes/FAQs/credits/production links, and web-ready editorial media. Its schema keeps Formspree/service fields, official marks, the favicon, and pointer assets out of the editor. CMS media fields store root-relative public URLs such as `/assets/media/editorial/example.webp`; `_admin/media-slots.json` retains repository-relative filesystem paths, and the shared media contract derives the public form so CMS and raw-media releases converge. The content validator enforces four hero beats, three gallery movements, valid focal percentages, canonical derivative paths, and the protected service boundary before either release path can deploy.
+The website editor exposes copy, public links, hours, YouTube ID, visitor notes, FAQs, credits and production links. The media pipeline owns derivatives. Service and brand assets stay outside the editor.
+
+## Website editor
+
+The [hosted editor](../_admin/forms/website.mjs) checks the Access token and exact email, then compares the public `/assets/venue.json` content hash and the saved D1 revision. This generated file contains only published fields and read-only media paths. Pending edits and approval identities stay private. A saved draft needs a fresh, single-use preview by the approving admin. The protected template comes from the same Liquid sections as the public site. No visitor scripts run in preview.
+
+The [loopback service](../_admin/forms/venue.mjs) uses a local file and Jekyll instead. Both modes share the field schema, validator and Admin Shell editor. Local mode cannot approve a release.
+
+The adapter checks the source hash and draft revision, patches changed YAML
+ranges and builds a temporary Jekyll page without running visitor scripts.
+Quote `opens` and `closes` as `"HH:MM"` so Jekyll keeps them as strings in
+structured data. Unquoted clock values can become numbers.
 
 ## Editorial and media control plane
 
 Content-only changes and raw-media changes share the same tested `main`/Pages destination but use different inputs:
 
-- Pages CMS commits `_data/frames.yml` and web-ready files under `assets/media/editorial/`. A normal `main` push runs the complete shared verification action before Pages deployment.
+- The website workflow writes only `_data/frames.yml`. The reusable Pages workflow runs verification on main before deployment.
 - The protected uploader accepts an editorially final raw master for one declared slot. It uses browser-to-Worker multipart requests, stores the object below `incoming/` in private R2, and dispatches `media-release.yml` through a repository-scoped GitHub App.
 - The uploader and source endpoints deploy the same role-gated Worker module. Cloudflare Access covers the complete admin Worker, while the separate source Worker exposes only `/pipeline/source` and requires the independent bearer secret shared with GitHub Actions.
 - The media Action streams the private source from that source-only Worker to runner-temporary storage, checks its declared type, duration, codec, dimensions, and size, then writes only the canonical outputs declared in `_admin/media-slots.json`.
@@ -155,7 +166,7 @@ When Reduced Motion or Save-Data is active, scrub sections receive a static stat
 | Formspree | Only when the inquiry form is submitted | The fields the visitor entered |
 | YouTube privacy-enhanced domain | Only after play intent; or through the `noscript` fallback | Standard embed/player request data |
 | Hotel Zazz, Google Maps, Instagram, Dust Wave, Phantasmagoria | Only after an external link is activated | Standard outbound navigation data |
-| Pages CMS and GitHub | Only while an authorized editor changes content | GitHub identity and the repository commit |
+| Website editor and GitHub | Authorized editing and approved releases | Access identity, draft, approval and commit |
 | Cloudflare Access, Worker, and R2 | Only while the owner uploads a raw master | Access identity, upload metadata, and private source bytes |
 | GitHub Actions | Only for repository or media releases | Release payload and temporary private-source stream |
 
@@ -175,7 +186,7 @@ The public site sets no first-party analytics cookies and contains no tracking p
 
 ```mermaid
 sequenceDiagram
-    participant Editor as Contributor or Pages CMS
+    participant Editor as Contributor or website editor
     participant Main as main branch
     participant CI as Shared verification action
     participant CDN as GitHub Pages

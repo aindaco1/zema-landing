@@ -90,21 +90,21 @@ dossier:
         - Tuesday
         - Wednesday
         - Thursday
-      opens: 18:00
-      closes: 23:00
+      opens: "18:00"
+      closes: "23:00"
     - days: Friday–Saturday
       time: 6 PM–1 AM
       schema_days:
         - Friday
         - Saturday
-      opens: 18:00
-      closes: 01:00
+      opens: "18:00"
+      closes: "01:00"
     - days: Sunday
       time: 6 PM–11 PM
       schema_days:
         - Sunday
-      opens: 18:00
-      closes: 23:00
+      opens: "18:00"
+      closes: "23:00"
   notes:
     - Happy hour is Monday–Thursday, 6–7 PM, with $2 off house cocktails.
     - Last call is 30 minutes before close.

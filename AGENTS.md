@@ -46,7 +46,7 @@ Follow [Experience design](docs/EXPERIENCE_DESIGN.md) for the complete section, 
 - Keep CSS under 20 KB gzipped and JavaScript under 8 KB gzipped.
 - Hero LCP is the poster, not the MP4. The YouTube iframe is created only after the visitor activates the local play facade.
 - Run `npm test` before merging interaction, responsive-layout, footer, or media changes. Keep the Playwright scrub, reduced-motion, cache-version, overflow, and byte-range assertions intact.
-- Keep the Pages CMS content/ownership validator and the uploader Worker tests in that same gate. Formspree/service fields and official brand assets are not editor-owned.
+- Keep the website editor content/ownership validator and the uploader Worker tests in that same gate. Formspree/service fields and official brand assets are not editor-owned.
 - Preserve the axe-backed WCAG 2.2 AA, keyboard, focus, target-size, required-field, and form-error assertions. Automated checks do not replace the manual VoiceOver, zoom, forced-colors, and YouTube-caption release checks in [Accessibility and SEO](docs/ACCESSIBILITY_SEO.md).
 - Keep canonical, Open Graph, Twitter, JSON-LD, `robots.txt`, and sitemap facts aligned with visible content and `_data/frames.yml`. Do not add FAQ, review, rating, offer, or event schema without complete authoritative visible data.
 - Follow the [brand guide](docs/BRAND_GUIDE.md) and shared tokens in `assets/css/_theme70s.scss`. Preserve the documented font roles; browser-default Times and isolated component type scales are regressions.

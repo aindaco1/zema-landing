@@ -35,7 +35,7 @@ npx playwright install chromium
 | Command | Use |
 | --- | --- |
 | `npm run test:docs` | Required handbook files, duplicate headings, trailing whitespace, and relative links |
-| `npm run test:content` | Pages CMS, public-content, service-boundary, and nine-slot media-manifest contract |
+| `npm run test:content` | website editor, public-content, service-boundary, and nine-slot media-manifest contract |
 | `npm run test:inquiry` | Separate [form review](OPERATIONS.md#review-the-venue-form-locally) build, contract, delivery, editor and mobile checks |
 | `npm run test:uploader` | Worker types, both deployment dry-run bundles, and seven Miniflare/R2 request tests |
 | `npm run test:workflows` | GitHub Actions syntax, expression contexts, shell, and dependency checks |
@@ -57,15 +57,21 @@ This is useful when another local Jekyll process is running.
 
 ### Content and editorial control plane
 
+Run `npm run test:editor` for YAML preservation, protected fields, nested lists,
+revision conflicts, page preview, structured clock values and responsive editing
+from 320 px. The browser test uses a temporary draft folder and an isolated
+inquiry database. Verify the [local review](OPERATIONS.md#review-the-website-editor-locally)
+before any hosting change. The hosted tests also cover Liquid preview, the two editable nested lists, conflicting saves, cross-admin approval, replay, publication receipts and live content reconciliation in an isolated D1 database.
+
 `scripts/validate-content.js` verifies:
 
 - required text, public HTTPS links, phone format, YouTube ID, and machine-readable opening hours;
 - exactly four hero beats and three gallery movements;
 - valid focal-point percentages, root-relative CMS media values, and existing canonical output files for all nine media slots;
-- Pages CMS ownership of `_data/frames.yml`, merge preservation, editorial-media containment, and exclusion of Formspree/brand assets;
+- website editor ownership of `_data/frames.yml`, merge preservation, editorial-media containment, and exclusion of Formspree/brand assets;
 - immutable Formspree endpoint and one-to-one alignment between `_admin/media-slots.json` and `_data/frames.yml`.
 
-The browser suites load editor-owned copy, links, contact facts, credits, and metadata from `_data/frames.yml`. A valid Pages CMS save therefore verifies that the new canonical content renders without requiring a duplicate test fixture update.
+The browser suites load editor-owned copy, links, contact facts, credits, and metadata from `_data/frames.yml`. A valid website editor save therefore verifies that the new canonical content renders without requiring a duplicate test fixture update.
 
 `_admin/uploader/test/uploader.spec.ts` verifies the Worker fails closed without Access configuration, returns authorized slot data, rejects invalid source types, creates/cancels R2 multipart uploads, and protects raw-source streaming with its independent bearer token. Type generation, strict TypeScript, and a real Wrangler dry-run bundle are part of the same command.
 
@@ -128,7 +134,7 @@ At each size the test asserts zero document/section overflow, usable header gutt
 | CSS token, typography, header, footer, breakpoint | `npm test` | 320 px, short landscape, desktop, zoom, forced colors |
 | Scroll geometry or scrub controller | `npm test` | Repeated forward/reverse real-browser scrub |
 | Video/audio/poster replacement | Full decode, metadata/keyframe checks, `npm test` | Editorial first/last frames and production range request |
-| Pages CMS schema or editable boundary | `npm run test:content`, `npm test` | Pages CMS save/preview and generated commit scope |
+| website editor schema or editable boundary | `npm run test:content`, `npm test` | website editor save/preview and generated commit scope |
 | Venue module and question changes | `npm run test:inquiry`, `npm test` | [Review locally](OPERATIONS.md#review-the-venue-form-locally) with sample data |
 | Uploader, R2, Access, or GitHub App bridge | `npm run test:uploader`, `npm test` | Authenticated multipart upload, cancellation, release dispatch, and secret-free logs |
 | Raw-media processor/workflow | Temp-source transcode, `npm test` | GitHub run, report artifact, generated diff, live ranges, and rollback commit |

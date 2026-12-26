@@ -273,6 +273,11 @@
         slotSelect.append(option);
       }
       slotSelect.disabled = false;
+      const requested = new URL(location.href).searchParams.get("slot");
+      if (slots.some((slot) => slot.id === requested)) {
+        slotSelect.value = requested;
+        updateSlotDetails();
+      }
       status.textContent = payload.user ? `Signed in as ${payload.user}.` : "Signed in through Cloudflare Access.";
     } catch (error) {
       slotSelect.innerHTML = '<option value="">Uploader unavailable</option>';

@@ -16,6 +16,8 @@
     "build:venue-worker": "node _admin/forms/assets.mjs admin && wrangler deploy --dry-run --config _admin/forms/wrangler.jsonc",
     "build:production": "bundle exec jekyll build --config _config.yml,_admin/forms/production.yml && node _admin/forms/assets.mjs public",
     "build:inquiry": "bundle exec jekyll build --config _config.yml,_admin/forms/review.yml --destination .wrangler/review",
+    "preview:content": "npm run build:inquiry && node _admin/forms/preview.mjs --website",
+    "test:editor": "npm run build:venue-worker && npm run build:inquiry && node --test _admin/forms/venue*.test.mjs",
     "preview:inquiry": "npm run build:inquiry && node _admin/forms/preview.mjs",
     "test:inquiry": "npm run build:venue-worker && npm run build:inquiry && node --test _admin/forms/*.test.mjs"
   },
@@ -26,6 +28,7 @@
     "@playwright/test": "1.62.1",
     "@types/node": "24.10.11",
     "esbuild": "0.28.1",
+    "liquidjs": "10.31.1",
     "miniflare": "5.20260828.0-alpha",
     "typescript": "7.0.2",
     "vitest": "4.1.11",

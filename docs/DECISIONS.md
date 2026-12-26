@@ -197,20 +197,11 @@ These are lightweight architecture decision records. A decision is “accepted�
 - GoDaddy remains the authoritative DNS provider while GitHub Pages provides hosting and certificates.
 - Domain ownership verification, HTTPS enforcement, Formspree restrictions, and post-deploy checks remain release responsibilities.
 
-## D-014 — Repository-backed Pages CMS editing
+## D-014 — Repository-backed website editor
 
-**Status:** Accepted
+**Decision** — The built-in editor replaces the external CMS. A venue admin previews and approves a saved draft. The website workflow writes the validated YAML to Git and the existing Pages gate verifies the deployment.
 
-**Decision:** Use Pages CMS as an editing interface over `_data/frames.yml` and `assets/media/editorial/`, without adding a second content database.
-
-**Why:** The owner wants future non-code content and web-ready media changes to remain possible while preserving Git history, Jekyll rendering, and one public-content source.
-
-**Consequences:**
-
-- `.pages.yml` defines the editor schema, fixed structural counts, and media boundary.
-- Formspree/service fields, official marks, the favicon, and the pointer remain outside CMS ownership.
-- CMS saves are ordinary Git commits and must pass the same Pages release gate as developer changes.
-- Four hero beats and three gallery movements remain fixed; notes, FAQs, credits, and production links remain reorderable.
+**Consequences** — Git remains the published source of truth. D1 holds a shared draft and an approval history. The editor keeps all nine media slots fixed and passes replacements to the protected uploader. A source hash and a conditional draft revision prevent silent overwrites.
 
 ## D-015 — Private raw masters and atomic generated-media releases
 
