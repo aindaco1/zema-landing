@@ -14,7 +14,6 @@
   "vars": {
     "SITE_BASE": "https://zemabar.com",
     "API_BASE": "https://zema-forms.jogo.workers.dev",
-    "ACCESS_ISSUER": "https://alonsoflix.cloudflareaccess.com",
     "FORM_FROM": "ZEMA Vinyl Lounge <community@dustwave.xyz>"
   },
   "d1_databases": [
@@ -24,6 +23,7 @@
       "binding": "INQUIRIES"
     }
   ],
+  "services": [{"binding":"MEDIA_ADMIN","service":"zema-media-uploader"}],
   "ratelimits": [
     {
       "name": "INQUIRY_LIMIT",

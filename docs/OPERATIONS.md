@@ -18,9 +18,9 @@
 | Formspree rollback | `xdaqrwyo` in `Zema Vinyl Lounge Website` |
 | Complete film | YouTube `He3yv-EXuRk` via `youtube-nocookie.com` |
 | Events source | Hotel Zazz events calendar, targeted to “Zazzy Events” |
-| Content editor | [ZEMA website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) |
+| Content editor | [ZEMA website editor](https://zemabar.com/admin/) |
 | Raw-master storage | Private Cloudflare R2 bucket `zema-media-masters` |
-| Media upload | Access-protected `zema-media-uploader` Worker |
+| Media upload | Session-protected `zema-media-uploader` Worker |
 | Private source stream | Bearer-only `zema-media-source` Worker → `media-release.yml` |
 
 No production secret is stored in committed source. The media control plane uses Cloudflare Worker secrets plus one matching GitHub Actions secret.
@@ -69,7 +69,7 @@ Never rewrite project history to “reset” a design. Earlier prototypes are pa
 
 ### Change copy, hours, links, phone, address, or credits
 
-1. Sign in to the [website editor](https://zema-forms.jogo.workers.dev/admin/forms/website/) with an approved Cloudflare Access email. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
+1. Sign in to the [website editor](https://zemabar.com/admin/) with an approved email. Complete Turnstile and open the sign-in link, then choose **Continue**. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
 2. Update the display hours, weekday checkboxes and opening and closing times together. Confirm time-sensitive changes with the venue.
 3. **Save draft** shares a private draft with the other venue admin. **Preview** shows the page with still images and inactive forms. Check desktop and phone. Unsaved previews cannot be published.
 4. Choose **Publish** in the preview and confirm within 15 minutes. The publication workflow checks every 15 minutes. Allow time for the queue, tests and Pages deployment. Reload the editor, then verify the public page and structured data.
@@ -88,11 +88,11 @@ The version currently covers CSS, JavaScript, scrub media, soundtrack sources, t
 
 ### Update animations
 
-In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zema-media-uploader.jogo.workers.dev/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
+In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zema-forms.jogo.workers.dev/admin/media/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
 
 ### Replace media from a raw master
 
-1. Open the Access-protected ZEMA media uploader and authenticate with the allowed Cloudflare Access identity.
+1. Sign in to the website editor and open the uploader from the slot you want to change.
 2. Choose the semantic site slot. For images/video, set the crop focal point as percentages from the left and top; `50 / 50` is centered.
 3. Select the editorially final source and choose **Upload and publish**. Video accepts MOV/MP4 H.264, HEVC, or ProRes up to 4K, 60 seconds, and 5 GB. Audio accepts WAV/AIFF/FLAC up to 15 minutes. Images accept JPEG/PNG/TIFF/WebP.
 4. Keep the page open for browser upload progress, retry, or cancellation. Upload state is intentionally not resumed after the browser closes.
@@ -168,10 +168,10 @@ inbox, the editor, version checks, retries and 90-day cleanup.
   Its independent D1 binding uses [this schema](../_admin/forms/schema.sql).
   Initialize an empty database once with the validated starter as version 1
   and its matching config. Never reseed a production inbox.
-- Keep the Cloudflare Access application scoped to `zema-forms.jogo.workers.dev/admin/forms`
-  and its descendants. Bind `ACCESS_AUD`, `ADMIN_EMAIL` and `VENUE_ADMIN_EMAIL`. Keep the exact two emails in the shared Access policy for the dashboard and uploader. Revoke access at both layers.
-  These checks are independent of the uploader. Keep the public inquiry endpoint
-  outside Access. Require the exact site origin, managed Turnstile keys for
+- Bind `ADMIN_EMAIL` and `VENUE_ADMIN_EMAIL` as the two owners. Each can use **Account** to grant or revoke admin access. New admins can publish, manage inquiries and upload media. Share the sign-in URL directly after adding someone. No invitation is sent.
+- Take a D1 recovery bookmark and apply `_admin/forms/auth.sql` before the first deployment. Login uses the `zema_admin` challenge and a one-use Resend link valid for 15 minutes. Sessions last 12 hours. Removing an added admin clears their sessions.
+- Keep the public inquiry endpoint
+  independent of sign-in. Require the exact site origin, managed Turnstile keys for
   `zemabar.com` and the `inquiry` action. Bind `TURNSTILE_SITE_KEY`,
   `TURNSTILE_SECRET_KEY` and a domain-scoped sending-only `RESEND_API_KEY`.
   The local review session must never be configured on the Worker.
@@ -271,7 +271,7 @@ The canonical slot/output contract is `_admin/media-slots.json`; the Worker UI a
 Production Cloudflare configuration:
 
 - R2 bucket: `zema-media-masters`, private, with prefix `incoming/` expiring after 30 days and incomplete multipart uploads aborting after one day.
-- Access application: protect the exact public hostname `zema-media-uploader.jogo.workers.dev` and the complete `zema-media-uploader` Worker with the same application, one authorized owner identity, policy, and AUD. Keep eager redirect cookies disabled; the team-domain issuer and application AUD live in `_admin/uploader/wrangler.jsonc`.
+- Bind `MEDIA_ADMIN` to `zema-media-uploader` in the dashboard Worker and set a matching random `MEDIA_GATEWAY_KEY` on both Workers. The dashboard validates the session and CSRF before forwarding the authenticated editor through the binding. Direct administrative calls fail closed. Deploy the pair together. Restore the previous edge controls first if reverting to a version that requires Cloudflare Access.
 - Admin Worker secret: `GITHUB_APP_PRIVATE_KEY` in unencrypted PKCS#8 PEM form. Source Worker secret: `MEDIA_SOURCE_TOKEN`. Never commit `.dev.vars` or a PEM file.
 - GitHub App: installed only on `aindaco1/zema-landing`, with repository Actions write permission and metadata read permission. Store its client ID and installation ID as non-secret Worker variables.
 - GitHub repository Actions secret: `MEDIA_SOURCE_TOKEN`, identical to the source Worker secret. Repository variable: `MEDIA_SOURCE_URL`, the `zema-media-source` HTTPS origin.
@@ -287,7 +287,7 @@ npx wrangler deploy --cwd _admin/uploader --config wrangler.source.jsonc
 npx wrangler r2 bucket lifecycle list zema-media-masters
 ```
 
-Pass secret values through the interactive prompts; do not place them in shell history. Remove the downloaded/generated PEM files after the Worker secret is confirmed. The admin deployment validates Cloudflare's Access JWT in addition to the edge policy and does not expose `/pipeline/source`. The source deployment rejects admin routes and serves only the bearer-protected `/pipeline/source` plus its health check.
+Pass secret values through the interactive prompts; do not place them in shell history. Remove the downloaded/generated PEM files after the Worker secret is confirmed. The admin deployment validates the gateway secret and editor identity and does not expose `/pipeline/source`. The source deployment rejects admin routes and serves only the bearer-protected `/pipeline/source` plus its health check.
 
 ### Formspree rollback
 
@@ -338,10 +338,10 @@ Open `/`, not `/zema-landing/`. Check that templates use `relative_url`, `_confi
 
 ### Uploader login redirects repeatedly
 
-- Confirm the Access authentication log shows an allowed event for the owner before changing identity policy.
-- Trace a single reload with `npx wrangler tail zema-media-uploader --format=json`. A request reaching the Worker with redacted `cf-access-jwt-assertion` and `cf-access-authenticated-user-email` headers proves the Access handoff succeeded.
-- The authenticated `/admin/` response must be `200` with no `Location` header. The Worker must fetch the asset root `/`; Cloudflare Assets canonicalizes `/index.html` to `/`, which otherwise loops against the public `/` to `/admin/` redirect. The uploader test suite guards this contract.
-- After an Access destination or cookie-setting change, remove only the uploader hostname's site data before retrying. Do not clear the team-domain session unless re-authentication is intentional.
+- Confirm sign-in at [Admin](https://zemabar.com/admin/), then select the media slot again.
+- Verify the `MEDIA_ADMIN` service binding and matching gateway secrets. Never log tokens, cookies or private request headers.
+- The authenticated `/admin/media/` page should return `200`. Direct navigation to the legacy uploader should return to the site sign-in.
+- Check that the session is current and that the owner has not revoked the grant.
 
 ### Media release fails
 

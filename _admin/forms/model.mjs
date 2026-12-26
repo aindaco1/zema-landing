@@ -54,7 +54,7 @@ export function validate(form, answers) {
   if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count)<1)) result.invalid.push('guest_count');
   return result;
 }
-const brand = {
+export const brand = {
   name:'ZEMA Vinyl Lounge', display:'serif', canvas:'#000000',
   surface:'#120b16', ink:'#f2ead5', accent:'#e26177'
 };

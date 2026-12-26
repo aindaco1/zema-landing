@@ -72,6 +72,7 @@
       credentials: "same-origin",
       ...options,
       headers: {
+        "x-dustwave-csrf": document.querySelector('meta[name="csrf"]')?.content || "",
         Accept: "application/json",
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {}),
@@ -105,8 +106,9 @@
         const xhr = new XMLHttpRequest();
         upload.requests.add(xhr);
         const query = new URLSearchParams({ key: upload.key, uploadId: upload.uploadId });
-        xhr.open("PUT", `/admin/api/uploads/${upload.jobId}/parts/${partNumber}?${query}`);
+        xhr.open("PUT", `/admin/media/api/uploads/${upload.jobId}/parts/${partNumber}?${query}`);
         xhr.responseType = "json";
+        xhr.setRequestHeader("x-dustwave-csrf", document.querySelector('meta[name="csrf"]')?.content || "");
         xhr.setRequestHeader("Accept", "application/json");
         xhr.setRequestHeader("Content-Type", "application/octet-stream");
         xhr.upload.addEventListener("progress", (event) => {
@@ -176,7 +178,7 @@
     for (const request of upload.requests) request.abort();
     status.textContent = "Cancelling upload…";
     try {
-      await requestJson("/admin/api/uploads", {
+      await requestJson("/admin/media/api/uploads", {
         method: "DELETE",
         body: JSON.stringify({ key: upload.key, uploadId: upload.uploadId, jobId: upload.jobId }),
       });
@@ -203,7 +205,7 @@
     setBusy(true);
 
     try {
-      const started = await requestJson("/admin/api/uploads", {
+      const started = await requestJson("/admin/media/api/uploads", {
         method: "POST",
         body: JSON.stringify({
           slotId: slot.id,
@@ -227,7 +229,7 @@
       progress.value = 100;
       progressCopy.textContent = `${humanBytes(file.size)} uploaded. Starting release checks…`;
 
-      const completed = await requestJson("/admin/api/uploads/complete", {
+      const completed = await requestJson("/admin/media/api/uploads/complete", {
         method: "POST",
         body: JSON.stringify({
           jobId: activeUpload.jobId,
@@ -262,7 +264,7 @@
 
   async function initialize() {
     try {
-      const payload = await requestJson("/admin/api/slots");
+      const payload = await requestJson("/admin/media/api/slots");
       slots = payload.slots;
       uploadConfig = payload.upload;
       slotSelect.innerHTML = '<option value="">Choose a site slot</option>';
@@ -278,7 +280,7 @@
         slotSelect.value = requested;
         updateSlotDetails();
       }
-      status.textContent = payload.user ? `Signed in as ${payload.user}.` : "Signed in through Cloudflare Access.";
+      status.textContent = payload.user ? `Signed in as ${payload.user}.` : "Signed in through the website editor.";
     } catch (error) {
       slotSelect.innerHTML = '<option value="">Uploader unavailable</option>';
       status.textContent = `The protected uploader could not initialize: ${error.message}`;

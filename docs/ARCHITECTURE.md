@@ -14,8 +14,8 @@ The public site has no application server, database, client-side router, package
 
 ```mermaid
 flowchart LR
-    CMS["Website editor\nCloudflare Access and reviewed draft"] --> A["_data/frames.yml\ncontent and service URLs"]
-    U["Cloudflare Access\nprotected uploader"] --> R2["Private R2 raw master\n30-day retention"]
+    CMS["Website editor\nEmail sign-in and reviewed draft"] --> A["_data/frames.yml\ncontent and service URLs"]
+    U["Authenticated gateway\nprotected uploader"] --> R2["Private R2 raw master\n30-day retention"]
     R2 --> S["Bearer-only source Worker"]
     S --> M["Media release Action\ntranscode and verify"]
     M --> A
@@ -43,7 +43,7 @@ flowchart LR
 | Interaction | Framework-free JavaScript | The behavior is small, page-specific, and based on native browser APIs |
 | Media | Local optimized derivatives plus local posters | Reliable scroll seeking and controlled LCP |
 | Content editing | Access, D1 drafts and GitHub Actions | Private preview and a verified Git release |
-| Raw-media processing | Access-protected admin Worker, bearer-only source Worker, private R2, and GitHub Actions | Large-master upload, automatic derivatives, and test-gated publication without committing raw files |
+| Raw-media processing | Session-protected admin Worker, bearer-only source Worker, private R2, and GitHub Actions | Large-master upload, automatic derivatives, and test-gated publication without committing raw files |
 | Complete film | `youtube-nocookie.com` facade | Native video controls and captions without a second large local master |
 | Inquiry delivery | Formspree | Static-site-compatible delivery with native POST fallback |
 | Hosting | GitHub Pages | No server maintenance, low cost, HTTPS, and history-backed deployment |
@@ -92,7 +92,7 @@ The website editor exposes copy, public links, hours, YouTube ID, visitor notes,
 
 ## Website editor
 
-The [hosted editor](../_admin/forms/website.mjs) checks the Access token and exact email, then compares the public `/assets/venue.json` content hash and the saved D1 revision. This generated file contains only published fields and read-only media paths. Pending edits and approval identities stay private. A saved draft needs a fresh, single-use preview by the approving admin. The protected template comes from the same Liquid sections as the public site. No visitor scripts run in preview.
+The [hosted editor](../_admin/forms/website.mjs) checks the session and current admin grant, then compares the public `/assets/venue.json` content hash and the saved D1 revision. This generated file contains only published fields and read-only media paths. Pending edits and approval identities stay private. A saved draft needs a fresh, single-use preview by the approving admin. The protected template comes from the same Liquid sections as the public site. No visitor scripts run in preview.
 
 The [loopback service](../_admin/forms/venue.mjs) uses a local file and Jekyll instead. Both modes share the field schema, validator and Admin Shell editor. Local mode cannot approve a release.
 
@@ -107,12 +107,12 @@ Content-only changes and raw-media changes share the same tested `main`/Pages de
 
 - The website workflow writes only `_data/frames.yml`. The reusable Pages workflow runs verification on main before deployment.
 - The protected uploader accepts an editorially final raw master for one declared slot. It uses browser-to-Worker multipart requests, stores the object below `incoming/` in private R2, and dispatches `media-release.yml` through a repository-scoped GitHub App.
-- The uploader and source endpoints deploy the same role-gated Worker module. Cloudflare Access covers the complete admin Worker, while the separate source Worker exposes only `/pipeline/source` and requires the independent bearer secret shared with GitHub Actions.
+- The uploader and source endpoints deploy the same role-gated Worker module. The authenticated dashboard proxies admin traffic through a service binding, while the separate source Worker exposes only `/pipeline/source` and requires the independent bearer secret shared with GitHub Actions.
 - The media Action streams the private source from that source-only Worker to runner-temporary storage, checks its declared type, duration, codec, dimensions, and size, then writes only the canonical outputs declared in `_admin/media-slots.json`.
 - Video outputs are silent all-intra H.264 and receive a WebP poster generated from their exact first encoded frame. Images are cropped from a percentage focal point. Soundtrack outputs preserve source loudness.
 - The Action validates the exact diff, rebases on current `main`, runs the same content/docs/Worker/browser/build gate as an ordinary release, and only then pushes and deploys. A failure leaves both `main` and production unchanged.
 
-Raw files never enter Git. R2 lifecycle policy expires completed raw objects after 30 days and aborts incomplete multipart uploads after one day. The admin Worker is protected by Cloudflare Access and independently validates the Access JWT. The source deployment rejects every admin route and its single download route requires a separate bearer secret shared only with GitHub Actions.
+Raw files never enter Git. R2 lifecycle policy expires completed raw objects after 30 days and aborts incomplete multipart uploads after one day. The admin Worker checks the gateway secret and editor identity for each private request. The source deployment rejects every admin route and its single download route requires a separate bearer secret shared only with GitHub Actions.
 
 ## JavaScript subsystem boundaries
 
@@ -166,8 +166,8 @@ When Reduced Motion or Save-Data is active, scrub sections receive a static stat
 | Formspree | Only when the inquiry form is submitted | The fields the visitor entered |
 | YouTube privacy-enhanced domain | Only after play intent; or through the `noscript` fallback | Standard embed/player request data |
 | Hotel Zazz, Google Maps, Instagram, Dust Wave, Phantasmagoria | Only after an external link is activated | Standard outbound navigation data |
-| Website editor and GitHub | Authorized editing and approved releases | Access identity, draft, approval and commit |
-| Cloudflare Access, Worker, and R2 | Only while the owner uploads a raw master | Access identity, upload metadata, and private source bytes |
+| Website editor and GitHub | Authorized editing and approved releases | Editor identity, draft, approval and commit |
+| Dashboard, Worker and R2 | Only while the owner uploads a raw master | Editor identity, upload metadata, and private source bytes |
 | GitHub Actions | Only for repository or media releases | Release payload and temporary private-source stream |
 
 The public site sets no first-party analytics cookies and contains no tracking pixel. No API key or private credential belongs in committed source; the public Formspree endpoint is intentionally public. Editorial-plane secrets live in Cloudflare Worker secrets or GitHub Actions secrets.
@@ -202,7 +202,7 @@ Pull requests run the shared verification action without deployment. Every ordin
 - Minimal public runtime surface: no framework, package CDN, analytics, or custom backend.
 - Dependencies are locked for local/CI tooling; production serves static output only.
 - GitHub Actions receive least-privilege permissions. The ordinary gate is read-only; Pages gets deployment permissions; the media workflow alone gets `contents: write` for its tested generated commit.
-- The uploader fails closed when Access or GitHub App configuration is absent, rejects cross-origin mutations, bounds JSON metadata, validates slot/key ownership, and never logs source bytes or credentials.
+- The uploader fails closed when gateway or GitHub App configuration is absent, rejects cross-origin mutations, bounds JSON metadata, validates slot/key ownership, and never logs source bytes or credentials.
 - External new-tab links use `noopener`.
 - YouTube uses a strict referrer policy and privacy-enhanced origin.
 - Form submission never logs visitor content in client code.

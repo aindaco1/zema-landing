@@ -12,6 +12,7 @@ export default defineConfig({
         bindings: {
           GITHUB_APP_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\nTEST_ONLY\n-----END PRIVATE KEY-----",
           MEDIA_SOURCE_TOKEN: "test-source-token",
+          MEDIA_GATEWAY_KEY: "test-gateway",
           LOCAL_ADMIN_BYPASS: "test-admin-token",
         },
       },

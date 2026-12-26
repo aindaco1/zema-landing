@@ -56,7 +56,7 @@ export async function preview(port=18810,folder=null) {
   }]}));
   try {
     const db=await mf.getD1Database('INQUIRIES');
-    const schema=await readFile(new URL('schema.sql',import.meta.url),'utf8');
+    const schema=(await Promise.all(['schema.sql','auth.sql'].map(path=>readFile(new URL(path,import.meta.url),'utf8')))).join('\n');
     const draft=starter();
     if (!valid(draft)) throw new Error('Invalid starter');
     const data=JSON.stringify(draft);
