@@ -160,7 +160,10 @@ test("form validation and server failures are announced without losing the submi
   await page.locator("input[name='name']").fill("Accessibility Test");
   await page.locator("input[name='email']").fill("test@example.com");
   await page.locator("input[name='phone']").fill("505-555-0123");
-  await page.locator("select[name='event_type']").selectOption({ label: "Private party" });
+  const eventType = page.locator("select[name='event_type']");
+  await eventType.focus();
+  await expect(eventType).toHaveCSS("background-position-x", /14px/);
+  await eventType.selectOption({ label: "Private party" });
   await page.locator("textarea[name='message']").fill("Testing the accessible form error state.");
   let submittedBody = "";
   await page.route("https://formspree.io/**", (route) => {

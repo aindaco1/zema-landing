@@ -127,7 +127,10 @@ data and **Verify locally**. Refresh the inbox to inspect the addressed message.
 **Send submissions to** starts with `bar@hotelzazz.com`. Enter or paste up to
 five addresses, or remove all addresses for inbox-only collection. Save to
 stage changes. Publish to apply them to new inquiries. Each recipient gets
-a separate full message with the guest as Reply-To. Removed addresses are
+a separate full message with the guest as Reply-To. The venue adapter renders
+the same fields in plain text and ZEMA-branded HTML with the pinned Worker Core
+notice layout. The inbox reads the saved text. Existing retries keep their
+original payload. Removed addresses are
 skipped on retry. The inbox shows the published list and per-address status.
 The temporary D1 database is discarded at shutdown. Miniflare blocks outbound
 delivery and the review uses no venue, Cloudflare or mail credentials.
