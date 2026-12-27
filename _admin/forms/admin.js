@@ -1,10 +1,24 @@
 import { createEmailList } from './email-list.js';
-import { recipientAddress, recipientLimit } from './contract.js';
+import { mountAccessibleTabs } from './tabs.js';
+import { mountUnsavedChangesGuard } from './unsaved-changes.js';
+import { maxFields, recipientAddress, recipientLimit } from './contract.js';
 
 const $ = selector => document.querySelector(selector);
 const status = $('#status');
 const api = location.hostname==='127.0.0.1' ? '/api/forms/admin' : '/admin/forms/api';
-let state;
+let state, baseline;
+const dirty = () => Boolean(state && JSON.stringify(state.draft) !== baseline);
+mountUnsavedChangesGuard({hasUnsavedChanges:dirty});
+mountAccessibleTabs($('.inquiry-panes'),{storage:null});
+
+function updateActions() {
+  const edited = dirty();
+  $('[name=save]').disabled = !edited;
+  $('#pause').disabled = edited;
+  $('#state').textContent = (local?'Local review · no email sent · ':'')+
+    (state.paused?'Paused':'Live')+' · version '+state.live+(edited?' · Unsaved edits':'');
+  if (edited) status.textContent = '';
+}
 const element = (name,text) => {
   const node = document.createElement(name);
   if (text) node.textContent = text;
@@ -13,26 +27,33 @@ const element = (name,text) => {
 const local = location.hostname === '127.0.0.1';
 const send=local?fetch:(await import('/admin/dashboard.js')).dashboard.fetch;
 function input(parent,label,copy,max) {
-  const wrap = element('label',label);
+  const wrap = element('label');
+  wrap.className = 'field';
+  wrap.append(element('span',label));
   const control = element(max > 160 ? 'textarea':'input');
   control.value = copy.en;
   control.required = true;
   control.maxLength = max;
-  control.oninput = () => { copy.en = control.value; };
+  control.oninput = () => { copy.en = control.value; updateActions(); };
   wrap.append(control);
   parent.append(wrap);
 }
 function questions() {
   const parent = $('#questions');
   parent.replaceChildren();
+  $('#add').disabled = state.draft.fields.length >= maxFields;
   for (const field of state.draft.fields) {
     const row = element('div');
     const extra = field.id.startsWith('f_');
-    input(row, extra ? 'Additional question' : field.id.replaceAll('_',' ') + (field.required?' · required':' · optional'),field.label,140);
+    const name = field.id[0].toUpperCase() + field.id.slice(1).replaceAll('_',' ');
+    input(row, extra ? 'Additional question' : name + (field.required?' · required':' · optional'),field.label,140);
     if (field.options) {
       const group = element('details');
       group.append(element('summary','Event choices'));
-      field.options.forEach((o,i)=>input(group,'Choice '+(i+1),o.label,160));
+      const choices = element('div');
+      choices.className = 'stack';
+      group.append(choices);
+      field.options.forEach((o,i)=>input(choices,'Choice '+(i+1),o.label,160));
       row.append(group);
     }
     if (extra) {
@@ -40,11 +61,11 @@ function questions() {
       const toggle = element('input'), label = element('label','Required');
       toggle.type = 'checkbox';
       toggle.checked = field.required;
-      toggle.onchange = () => { field.required = toggle.checked; };
+      toggle.onchange = () => { field.required = toggle.checked; updateActions(); };
       label.prepend(toggle);
       const remove = element('button','Remove');
       remove.type='button';
-      remove.onclick=()=>{ state.draft.fields.splice(state.draft.fields.indexOf(field),1); questions(); };
+      remove.onclick=()=>{ state.draft.fields.splice(state.draft.fields.indexOf(field),1); questions(); updateActions(); };
       const tools = element('div');
       tools.className='tools';
       tools.append(label,remove);
@@ -57,6 +78,7 @@ $('#add').onclick = () => {
   state.draft.fields.push({id:'f_'+crypto.randomUUID(),type:'text',max:500,label:{en:''},help:{en:''},
     placeholder:{en:''},autocomplete:'off',required:false});
   questions();
+  updateActions();
   [...document.querySelectorAll('[data-extra] input')].at(-2).focus();
 };
 function inbox(entries) {
@@ -83,10 +105,10 @@ async function load(onlyInbox=false) {
   inbox(data.entries);
   if (onlyInbox) return;
   state=data;
+  baseline=JSON.stringify(state.draft);
   $('#login').hidden=true;
   $('.inquiry-panes').hidden=false;
-  $('#state').textContent=(local?'Local review · no email sent · ':'')+
-    (state.paused?'Paused':'Live')+' · version '+state.live+' · revision '+state.revision;
+  updateActions();
   $('#delivery').textContent=state.recipients.length
     ? 'Published recipients · '+state.recipients.join(', ')+'. Replies go to the guest.' : 'Published form · Inbox only';
   $('#pause').textContent=state.paused?'Resume':'Pause';
@@ -95,10 +117,14 @@ async function load(onlyInbox=false) {
     id:'form-recipients', label:'Send submissions to', values:state.draft.recipients,
     hint:'Press Enter after each address. Each recipient gets the full inquiry. Leave empty for inbox only.',
     error:'Enter up to five valid email addresses.', removeLabel:address=>'Remove '+address,
-    limit:recipientLimit, normalize:recipientAddress, onChange:values=>{state.draft.recipients=values;}
+    limit:recipientLimit, normalize:recipientAddress, onChange:values=>{state.draft.recipients=values;updateActions();}
   }));
-  input(parent,'Button',state.draft.submit,60);
-  input(parent,'Confirmation',state.draft.sent,1000);
+  $('#form-recipients').placeholder = 'Add email address';
+  const copy = element('div');
+  copy.className = 'pair';
+  input(copy,'Button',state.draft.submit,60);
+  input(copy,'Confirmation',state.draft.sent,1000);
+  parent.append(copy);
   questions();
 }
 async function change(operation) {
@@ -119,5 +145,8 @@ function failed(){ status.textContent='Could not confirm changes. Refresh to che
 $('#login').onclick=async()=>{await fetch('/api/forms/review',{method:'POST'});await load();};
 $('#refresh').onclick=()=>load(true).catch(failed);
 $('#pause').onclick=()=>change(state.paused?'resume':'pause').catch(failed);
-$('form').onsubmit=e=>{e.preventDefault();change(e.submitter.name).catch(failed);};
+$('#editor form').onsubmit=e=>{
+  e.preventDefault();
+  if (e.submitter) change(e.submitter.name).catch(failed);
+};
 load().catch(failed);

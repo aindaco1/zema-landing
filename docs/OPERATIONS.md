@@ -141,7 +141,10 @@ Local drafts stay on this machine. Only the hosted editor can queue publication.
 Run `npm run preview:inquiry` with the pinned submodule, Ruby dependencies and
 `npm ci` installed. Open [Inquire](http://127.0.0.1:18810/#inquire) and the
 [local editor](http://127.0.0.1:18810/admin/forms/). Choose **Open local admin**.
-Edit a question, save a draft, publish and reload the inquiry tab. Use test
+Choose **Edit form** to change a question or recipient. **Inbox** shows the
+current delivery list and inquiries. Switching between the two keeps your edits.
+Save the draft before pausing intake or leaving Inquiries. Publish the draft
+and reload the public inquiry tab to see the changes. Use test
 data and **Verify locally**. Refresh the inbox to inspect the addressed message.
 **Send submissions to** starts with `bar@hotelzazz.com`. Enter or paste up to
 five addresses, or remove all addresses for inbox-only collection. Save to

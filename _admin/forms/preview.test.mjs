@@ -92,15 +92,25 @@ test('keyboard, phone fallback, mobile layout, editor, private inbox and uncerta
   await admin.click('#login');
   assert.equal(await admin.locator('header nav [aria-current=page]').innerText(),'Inquiries');
   assert.equal(await admin.locator('header nav a').first().getAttribute('href'),'/admin/forms/website/');
+  const tab=name=>admin.getByRole('tab',{name});
+  await admin.getByRole('tabpanel',{name:'Inbox'}).waitFor();
+  assert.ok(await admin.locator('#questions input').first().isHidden());
+  await tab('Inbox').press('ArrowRight');
   await admin.waitForSelector('#questions input');
+  assert.equal(await admin.locator('[name=save]').isDisabled(),true);
   for(const width of [320,390,768,1400]){
     await admin.setViewportSize({width,height:900});
     assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Inquiries at '+width);
   }
+  const fields=admin.locator('#questions > div > label > input');
+  const tops=await fields.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+  assert.equal(tops[0],tops[1]);
+  await tab('Inbox').click();
   await admin.waitForSelector('#entries details');
   await admin.click('#entries summary');
   const text=await admin.innerText('#entries');
   for (const part of ['bar@hotelzazz.com',sample.email,sample.message,sample.preferred_date,'Private party']) assert(text.includes(part),part);
+  await tab('Edit form').click();
   await admin.getByText('bar@hotelzazz.com',{exact:true}).waitFor();
   const address=admin.getByLabel('Send submissions to');
   await address.fill('Events@example.test,events@example.test');
@@ -108,6 +118,11 @@ test('keyboard, phone fallback, mobile layout, editor, private inbox and uncerta
   await admin.locator('#questions input').first().fill('Your name');
   await admin.click('#add');
   await admin.locator('[data-extra] input').first().fill('Set time');
+  await tab('Inbox').click();
+  await admin.click('#refresh');
+  await tab('Edit form').click();
+  assert.equal(await admin.locator('[data-extra] input').first().inputValue(),'Set time');
+  assert.equal(await admin.locator('#pause').isDisabled(),true);
   await admin.click('[name=save]');
   await admin.waitForSelector('text=Draft saved.');
   assert.equal(await admin.locator('.admin-items__item').count(),2);

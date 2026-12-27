@@ -21,18 +21,30 @@
       <a class="uploader" href="/#inquire" target="_blank" rel="noopener">View inquiry form ↗</a>
     </div>
   </div>
-  <div class="inquiry-panes" hidden>
-    <section class="panel">
-      <div class="tools"><h2>Inbox</h2><button  id="refresh">Refresh</button></div>
+  <div class="layout inquiry-panes" hidden>
+    <div id="sections" role="tablist" aria-label="Venue inquiries">
+      <button type="button" role="tab" id="tab-inbox" aria-controls="inbox"><span aria-hidden="true">01</span>Inbox</button>
+      <button type="button" role="tab" id="tab-edit" aria-controls="editor"><span aria-hidden="true">02</span>Edit form</button>
+    </div>
+    <section id="inbox" role="tabpanel" aria-labelledby="tab-inbox" class="panel" hidden>
+      <div class="tools"><h2>Inbox</h2><button id="refresh">Refresh</button></div>
       <p id="delivery"></p><div id="entries"></div>
     </section>
-    <form class="panel">
-      <div class="tools"><h2>Form editor</h2><button type="button" id="pause"></button></div>
-      <div id="settings"></div>
-      <details open><summary>Questions</summary><div id="questions"></div>
-      <button type="button" id="add">Add question</button></details>
-      <div class="tools"><button name="save">Save draft</button><button name="publish" class="primary">Publish</button></div>
-    </form>
+    <div id="editor" role="tabpanel" aria-labelledby="tab-edit" hidden>
+      <form class="stack">
+        <div class="tools">
+          <h2>Form details</h2>
+          <div class="buttons">
+            <button type="button" id="pause"></button>
+            <button name="save">Save draft</button>
+            <button name="publish" class="primary">Publish</button>
+          </div>
+        </div>
+        <div id="settings" class="stack"></div>
+        <div class="tools"><h3>Questions</h3><button type="button" id="add">Add question</button></div>
+        <div id="questions"></div>
+      </form>
+    </div>
   </div>
 </main>
 <script type="module" src="/admin/forms/admin.js"></script>
