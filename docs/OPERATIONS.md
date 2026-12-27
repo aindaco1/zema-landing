@@ -86,9 +86,11 @@ Developers can edit `_data/frames.yml` in a reviewed pull request. The editor ex
 
 The version currently covers CSS, JavaScript, scrub media, soundtrack sources, the pointer, hero poster, and inquiry poster. For an unversioned logo, gallery poster, film poster, icon, or social image replacement, prefer a new filename or explicitly verify cache invalidation.
 
+For precise cropping, drag the focal point sliders or enter a percentage from 0 to 100. Check both mobile and desktop framing. For the film, paste a YouTube link or video ID. Check the preview link before saving. Keep the displayed phone number separate from the international dial number. Overnight closing times can be earlier than the opening time.
+
 ### Update animations
 
-Save any open draft first. In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zemabar.com/admin/media/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
+In **Opening sequence**, **Gallery** or **Private events**, use the **Replace** link under the current filename. Save the draft when prompted or cancel to keep editing. Return to **Website** in the same tab to pick up where you left off. The [protected uploader](https://zemabar.com/admin/media/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
 
 ### Replace media from a raw master
 

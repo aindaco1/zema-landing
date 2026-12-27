@@ -42,7 +42,7 @@ function questions() {
   const parent = $('#questions');
   parent.replaceChildren();
   $('#add').disabled = state.draft.fields.length >= maxFields;
-  for (const field of state.draft.fields) {
+  for (const [index,field] of state.draft.fields.entries()) {
     const row = element('div');
     const extra = field.id.startsWith('f_');
     const name = field.id[0].toUpperCase() + field.id.slice(1).replaceAll('_',' ');
@@ -65,7 +65,8 @@ function questions() {
       label.prepend(toggle);
       const remove = element('button','Remove');
       remove.type='button';
-      remove.onclick=()=>{ state.draft.fields.splice(state.draft.fields.indexOf(field),1); questions(); updateActions(); };
+      remove.setAttribute('aria-label','Remove question '+(index+1));
+      remove.onclick=()=>{ state.draft.fields.splice(state.draft.fields.indexOf(field),1); questions(); updateActions(); ($('#questions [data-extra] input')||$('#add')).focus(); };
       const tools = element('div');
       tools.className='tools';
       tools.append(label,remove);

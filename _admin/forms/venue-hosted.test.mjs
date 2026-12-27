@@ -20,7 +20,7 @@ test('hosted approvals bind to a reviewed revision and editor, then reconcile wi
   const sql=readFileSync('_admin/forms/website.sql','utf8');
   await db.batch(sql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
   const site=documentFor(readFileSync('_data/frames.yml','utf8'));
-  const run=(op,data,actor='owner')=>edit(db,site,actor,op,data);
+  const run=(op,data,actor='editor')=>edit(db,site,actor,op,data);
   const {sha,values}=structuredClone(await run('open'));
   assert.ok(values.dossier.faqs.length&&values.film.production.length);
   values.intro.body[0]='Visit **ZEMA** today.';
@@ -39,7 +39,7 @@ test('hosted approvals bind to a reviewed revision and editor, then reconcile wi
   const next=documentFor(revise(site,values));
   await release(db,{revision,commit:'a'.repeat(40),digest:next.sha});
   assert.equal(await release(db),null);
-  assert.equal((await edit(db,next,'owner','open')).draft,false);
+  assert.equal((await edit(db,next,'editor','open')).draft,false);
   assert.equal((await db.prepare('SELECT * FROM website_history').first()).commit_id,'a'.repeat(40));
 });
 
@@ -75,8 +75,12 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
     assert.equal(request.headers().authorization,'Bearer tab');
     if(request.method()!=='GET')assert.equal(request.headers()['x-dustwave-csrf'],'csrf');
     if(path.endsWith('/session'))return reply({csrfToken:'csrf'});
-    if(path.endsWith('/users'))return reply({email:'test@example.test',owner:true,users:[]});
+    if(path.endsWith('/users'))return reply({email:'test@example.test',owner:false,users:[]});
     if(path.endsWith('/logout'))return reply({ok:true});
+    if(path.endsWith('/save')){
+      row.values=request.postDataJSON().values;
+      return reply({...row,draft:true});
+    }
     if(path.endsWith('/open'))return reply({...row,draft:true});
     if(path.endsWith('/preview'))return reply({frames:site.values,token:'approved'});
     if(path.endsWith('/slots'))return reply(JSON.parse(readFileSync('_admin/media-slots.json','utf8')));
@@ -106,11 +110,20 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
   assert.equal(await frame.locator('script,iframe,form').count(),0);
   assert.ok(await page.isVisible('#publish'));
   await page.keyboard.press('Escape');
+  await page.fill('[data-percent="hero.focal_x"]','23');
+  page.once('dialog',d=>d.dismiss());
+  await page.click('.uploader');
+  assert.equal(await page.inputValue('[data-percent="hero.focal_x"]'),'23');
+  assert.ok(!calls.some(path=>path.endsWith('/save')));
+  page.once('dialog',d=>d.accept());
   await page.click('.uploader');
   await page.waitForFunction(()=>document.querySelector('#slot')?.value==='hero-video');
   assert.equal(page.url(),origin+'/admin/media/?slot=hero-video');
   await checkIcons();
   await page.click('a[href="/admin/"]');
+  await page.locator('[data-tab="hero"][aria-current]').waitFor();
+  assert.equal(await page.inputValue('[data-percent="hero.focal_x"]'),'23');
+  assert.equal(calls.filter(path=>path.endsWith('/save')).length,1);
   await page.click('a[href="/admin/forms/"]');
   await page.getByRole('tab',{name:'Edit form'}).click();
   await page.locator('#form-recipients').waitFor();
