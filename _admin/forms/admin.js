@@ -43,7 +43,6 @@ function questions() {
       label.prepend(toggle);
       const remove = element('button','Remove');
       remove.type='button';
-      remove.className='secondary';
       remove.onclick=()=>{ state.draft.fields.splice(state.draft.fields.indexOf(field),1); questions(); };
       const tools = element('div');
       tools.className='tools';
@@ -84,7 +83,7 @@ async function load(onlyInbox=false) {
   if (onlyInbox) return;
   state=data;
   $('#login').hidden=true;
-  $('main').hidden=false;
+  $('.inquiry-panes').hidden=false;
   $('#state').textContent=(local?'Local review · no email sent · ':'')+
     (state.paused?'Paused':'Live')+' · version '+state.live+' · revision '+state.revision;
   $('#delivery').textContent=state.recipients.length

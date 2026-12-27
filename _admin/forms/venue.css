@@ -48,7 +48,7 @@ button svg {width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-widt
 #sections button[aria-current] {background:#441f35;border-color:#e2617755;color:#fff5ee}
 #sections span {color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums}
 #sections [aria-current] span {color:var(--pink)}
-#editor {padding:clamp(1rem,2vw,1.8rem);border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+#editor,.panel {padding:clamp(1rem,2vw,1.8rem);border-radius:14px;border:1px solid var(--line);background:var(--panel)}
 #editor h2 {margin:.35rem 0 1.35rem}
 .split {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:1.8rem;align-items:start}
 .field,.stack,.list {display:grid;gap:.5rem}
@@ -113,3 +113,25 @@ iframe {transition:none!important;display:block;border:0;width:100%;max-width:10
 }
 
 .uploader {color:var(--pink);text-decoration:underline;text-underline-offset:4px;font-weight:600}
+
+header [data-account] {margin-left:auto}
+.inquiry-panes {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:1.5rem;padding:1.75rem 0 3rem;border-top:1px solid var(--line)}
+.inquiries .tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+.inquiries .panel {display:grid;gap:1rem}
+.inquiries #delivery,.inquiries small {color:var(--muted);font-size:.9rem}
+.inquiries details {border-top:1px solid var(--line);padding-block:.8rem}
+.inquiries summary {cursor:pointer;font-weight:650;padding:.5rem 0}
+.inquiries pre {white-space:pre-wrap;font:inherit}
+.inquiries label {display:block;margin-top:1rem;font-size:.9rem;font-weight:650}
+.inquiries label input,.inquiries textarea {display:block;margin-top:.5rem;font-size:1rem;font-weight:400}
+.inquiries [data-extra] {border-left:2px solid var(--pink);padding-left:1rem}
+.inquiries .tools:last-child {margin-top:1rem}
+@media(max-width:760px) {
+  .inquiry-panes {grid-template-columns:minmax(0,1fr)}
+  header [data-account] {padding:.5rem .7rem;font-size:.88rem}
+}
+@media(max-width:455px) {
+  header {display:grid;grid-template-columns:1fr auto;gap:0;padding-top:.6rem}
+  header nav {grid-row:2;grid-column:1/-1}
+  header nav a {padding-block:.8rem}
+}

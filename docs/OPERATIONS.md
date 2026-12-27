@@ -69,7 +69,7 @@ Never rewrite project history to “reset” a design. Earlier prototypes are pa
 
 ### Change copy, hours, links, phone, address, or credits
 
-1. Sign in to the [website editor](https://zemabar.com/admin/) with an approved email. Complete Turnstile and open the sign-in link, then choose **Continue**. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
+1. Sign in to the [website editor](https://zemabar.com/admin/) with an approved email. Complete Turnstile and open the sign-in link within 15 minutes to go straight to **Website**. Use **Inquiries** in the same navigation to view responses or edit the form. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
 2. Update the display hours, weekday checkboxes and opening and closing times together. Confirm time-sensitive changes with the venue.
 3. **Save draft** shares a private draft with the other venue admin. **Preview** shows the page with still images and inactive forms. Check desktop and phone. Unsaved previews cannot be published.
 4. Choose **Publish** in the preview and confirm within 15 minutes. The publication workflow checks every 15 minutes. Allow time for the queue, tests and Pages deployment. Reload the editor, then verify the public page and structured data.

@@ -1,3 +1,4 @@
+import {dashboard} from './dashboard.mjs';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFile } from 'node:fs/promises';
@@ -17,20 +18,21 @@ const routes = {
   '/admin/forms/email-list.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/email-list.js',
   '/admin/forms/email-list.css':'../../_includes/dust-wave-platform/packages/admin-shell/src/email-list.css',
   '/admin/forms/multi-item-input-browser.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/multi-item-input-browser.js',
-  '/admin/forms/':'admin.html', '/admin/forms/admin.js':'admin.js'
+  '/admin/forms/venue.css':'venue.css', '/admin/forms/':'admin.html', '/admin/forms/admin.js':'admin.js'
 };
 async function assets(request,website) {
   const {pathname} = new URL(request.url);
   if(website&&pathname==='/admin/forms/venue.js'){
     return new Response(website,{headers:{'Content-Type':'text/javascript','Cache-Control':'no-store'}});
   }
-  const venueFiles={'/admin/forms/website/':'venue.html','/admin/forms/venue.css':'venue.css'};
+  const venueFiles={'/admin/forms/website/':'venue.html'};
   const file = (website&&venueFiles[pathname]) || routes[pathname] || (/^\/assets\/[\w./-]+$/.test(pathname) && '../../.wrangler/review'+pathname);
   if (!file) return new Response('Outside the review',{status:404});
   let data = await readFile(new URL(file,import.meta.url)).catch(()=>null);
   if (!data) return new Response('Not found',{status:404});
-  if(website&&file==='admin.html')data=Buffer.from(data.toString().replace('<strong>ZEMA / FORMS</strong>',
-    '<strong>ZEMA / FORMS</strong><a href="/admin/forms/website/">Website editor</a>'));
+  if(file==='admin.html'||file==='venue.html'){
+    data=Buffer.from(dashboard(data.toString(),file==='venue.html'?'website':'forms',false));
+  }
   const headers = {'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store',
     'Content-Security-Policy':"connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     'Accept-Ranges':'bytes'};

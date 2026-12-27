@@ -90,6 +90,13 @@ test('keyboard, phone fallback, mobile layout, editor, private inbox and uncerta
   admin.on('pageerror',e=>errors.push(e.message));
   await admin.goto(origin+'/admin/forms/');
   await admin.click('#login');
+  assert.equal(await admin.locator('header nav [aria-current=page]').innerText(),'Inquiries');
+  assert.equal(await admin.locator('header nav a').first().getAttribute('href'),'/admin/forms/website/');
+  await admin.waitForSelector('#questions input');
+  for(const width of [320,390,768,1400]){
+    await admin.setViewportSize({width,height:900});
+    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Inquiries at '+width);
+  }
   await admin.waitForSelector('#entries details');
   await admin.click('#entries summary');
   const text=await admin.innerText('#entries');
