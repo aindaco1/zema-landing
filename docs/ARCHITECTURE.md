@@ -92,6 +92,13 @@ The website editor exposes copy, public links, hours, YouTube ID, visitor notes,
 
 ## Website editor
 
+GitHub Pages serves the website, inquiry and upload interfaces under `/admin/`.
+Sign-in links open the venue domain. Admin Shell clears the one-time fragment
+and keeps the API session in that tab. Only the interface and published
+content ship as static files. The Worker enforces the exact site origin and
+current grants, with CSRF checks on mutations. It forwards authenticated
+media requests through a private service binding without browser credentials.
+
 The [hosted editor](../_admin/forms/website.mjs) checks the session and current admin grant, then compares the public `/assets/venue.json` content hash and the saved D1 revision. This generated file contains only published fields and read-only media paths. Pending edits and approval identities stay private. A saved draft needs a fresh, single-use preview by the approving admin. The protected template comes from the same Liquid sections as the public site. No visitor scripts run in preview.
 
 The [loopback service](../_admin/forms/venue.mjs) uses a local file and Jekyll instead. Both modes share the field schema, validator and Admin Shell editor. Local mode cannot approve a release.

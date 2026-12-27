@@ -41,7 +41,7 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
     }
     throw Error('Unexpected network request');
   };
-  const call=(path,data,session={},source=origin)=>worker.fetch(new Request(origin+path,{
+  const call=(path,data,session={},source=site)=>worker.fetch(new Request(origin+path,{
     method:data?'POST':'GET',body:JSON.stringify(data),headers:{'Content-Type':'application/json',Origin:source,...session}}),env,ctx);
   const link=async email=>{
     mail=null;
@@ -51,7 +51,7 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
   };
   const signIn=async email=>{
     assert.equal((await link(email)).status,200);
-    assert.ok(mail.text.includes(origin+'/enter/'));
+    assert.ok(mail.text.includes(site+'/admin/#magic-link='));
     assert.ok(mail.html.includes('background-color:#e26177'));
     assert.equal(mail.html.match(/href="([^"]+)"/g).length,1);
     assert.ok(mail.html.includes('href="'+mail.text.split('\n\n')[1]+'"'));
@@ -61,10 +61,16 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
     const res=await exchange();
     assert.equal(res.status,200);
     assert.equal((await exchange()).status,401);
-    const cookie=res.headers.get('Set-Cookie');
-    assert.ok(cookie.includes('HttpOnly')&&cookie.includes('Secure'));
-    return {cookie:cookie.split(';')[0],'x-dustwave-csrf':(await res.json()).csrfToken};
+    assert.equal(res.headers.get('set-cookie'),null);
+    const {sessionToken,csrfToken}=await res.json();
+    return {Authorization:'Bearer '+sessionToken,'x-dustwave-csrf':csrfToken};
   };
+  const old=await worker.fetch(new Request(origin+'/enter/'),env,ctx);
+  assert.equal(old.status,302);
+  assert.equal(old.headers.get('location'),site+'/admin/');
+  const pre=await worker.fetch(new Request(origin+'/v1/admin/auth/exchange',{method:'OPTIONS',headers:{Origin:site}}),env,ctx);
+  assert.equal(pre.status,204);
+  assert.match(pre.headers.get('access-control-allow-headers'),/authorization/);
   proof=false;
   assert.equal((await link(owners[0])).status,400);
   assert.equal(mail,null);
@@ -79,16 +85,22 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
     assert.equal(opened.status,200);
     assert.equal((await opened.json()).values.title,'Test site');
     const add={op:'add',email:user};
-    assert.equal((await call(path,add,{cookie:session.cookie})).status,401);
-    assert.equal((await call(path,add,session,site)).status,401);
+    assert.equal((await call(path,add,{Authorization:session.Authorization})).status,401);
+    assert.equal((await call(path,add,session,origin)).status,403);
     assert.equal((await call(path,add,session)).status,200);
     const editor=await signIn(user);
     assert.equal((await call(path,add,editor)).status,403);
-    const page=await call('/admin/forms/website/',undefined,editor);
-    assert.ok((await page.text()).includes(editor['x-dustwave-csrf']));
+    const me=await call('/v1/admin/session',undefined,editor);
+    assert.equal(me.headers.get('Access-Control-Allow-Origin'),site);
+    assert.equal((await me.json()).email,user);
+    assert.equal((await call('/v1/admin/session',undefined,editor,origin)).status,403);
     assert.equal((await call('/admin/media/api/slots',undefined,editor)).status,200);
     assert.equal(media.headers.get('x-zema-actor'),user);
     assert.equal(media.headers.get('Cookie'),null);
+    assert.equal(media.headers.get('Authorization'),null);
+    assert.equal((await call('/admin/media/api/uploads',{},editor)).status,200);
+    assert.equal(media.headers.get('Origin'),origin);
+    assert.equal((await call('/admin/media/api/uploads',{},editor,origin)).status,403);
     assert.equal((await call('/admin/media/api/slots')).status,401);
     assert.equal((await call(path,{op:'remove',email:user},session)).status,200);
     assert.equal((await call(path,undefined,editor)).status,401);

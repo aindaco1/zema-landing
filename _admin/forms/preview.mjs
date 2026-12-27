@@ -46,7 +46,7 @@ async function assets(request,website) {
 
 export async function preview(port=18810,folder=null) {
   const website=folder&&(await build({entryPoints:[fileURLToPath(new URL('venue.js',import.meta.url))],
-    bundle:true,format:'esm',target:'es2022',platform:'browser',write:false})).outputFiles[0].text;
+    bundle:true,format:'esm',target:'es2022',platform:'browser',external:['/admin/dashboard.js'],write:false})).outputFiles[0].text;
   const origin = 'http://127.0.0.1:'+port;
   const built = await build({entryPoints:[fileURLToPath(new URL('worker.mjs',import.meta.url))],
     bundle:true,format:'esm',target:'es2022',platform:'browser',write:false});

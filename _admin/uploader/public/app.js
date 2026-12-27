@@ -1,3 +1,6 @@
+const dashboard = location.hostname === "127.0.0.1" || location.hostname === "localhost"
+  ? null : (await import("/admin/dashboard.js")).dashboard;
+
 (() => {
   "use strict";
 
@@ -68,11 +71,10 @@
   }
 
   async function requestJson(url, options = {}) {
-    const response = await fetch(url, {
+    const response = await (dashboard?.fetch || fetch)(url, {
       credentials: "same-origin",
       ...options,
       headers: {
-        "x-dustwave-csrf": document.querySelector('meta[name="csrf"]')?.content || "",
         Accept: "application/json",
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {}),
@@ -106,9 +108,10 @@
         const xhr = new XMLHttpRequest();
         upload.requests.add(xhr);
         const query = new URLSearchParams({ key: upload.key, uploadId: upload.uploadId });
-        xhr.open("PUT", `/admin/media/api/uploads/${upload.jobId}/parts/${partNumber}?${query}`);
+        const url = `/admin/media/api/uploads/${upload.jobId}/parts/${partNumber}?${query}`;
+        if (dashboard) dashboard.openUpload(xhr, url);
+        else xhr.open("PUT", url);
         xhr.responseType = "json";
-        xhr.setRequestHeader("x-dustwave-csrf", document.querySelector('meta[name="csrf"]')?.content || "");
         xhr.setRequestHeader("Accept", "application/json");
         xhr.setRequestHeader("Content-Type", "application/octet-stream");
         xhr.upload.addEventListener("progress", (event) => {

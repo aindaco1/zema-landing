@@ -53,7 +53,7 @@ test('only the venue site can submit cross-origin and the hosted admin requires 
   assert.equal(preflight.status,204);
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),env.SITE_BASE);
   for (const verb of ['OPTIONS','POST','GET']) assert.equal((await call(endpoint,verb,'https://other.example')).status,403);
-  assert.equal((await call('/admin/forms/api','POST',env.SITE_BASE)).status,403);
-  assert.equal((await call('/admin/forms/api','GET',env.API_BASE)).status,401);
-  assert.equal((await call('/api/forms/review','POST',env.API_BASE)).status,404);
+  assert.equal((await call('/admin/forms/api','POST',env.SITE_BASE)).status,401);
+  assert.equal((await call('/admin/forms/api','GET',env.API_BASE)).status,403);
+  assert.equal((await call('/api/forms/review','POST',env.SITE_BASE)).status,404);
 });

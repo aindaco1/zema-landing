@@ -14,7 +14,7 @@
 | Production site | [https://zemabar.com/](https://zemabar.com/) |
 | Redirect alias | `https://www.zemabar.com/` |
 | Pages source | GitHub Actions workflow on `main` |
-| Venue inquiries | [Protected editor](https://zema-forms.jogo.workers.dev/admin/forms/) and separate `zema-forms` Worker |
+| Venue inquiries | [Protected editor](https://zemabar.com/admin/forms/) and separate `zema-forms` Worker |
 | Formspree rollback | `xdaqrwyo` in `Zema Vinyl Lounge Website` |
 | Complete film | YouTube `He3yv-EXuRk` via `youtube-nocookie.com` |
 | Events source | Hotel Zazz events calendar, targeted to “Zazzy Events” |
@@ -69,7 +69,7 @@ Never rewrite project history to “reset” a design. Earlier prototypes are pa
 
 ### Change copy, hours, links, phone, address, or credits
 
-1. Sign in to the [website editor](https://zemabar.com/admin/) with an approved email. Complete Turnstile and open the sign-in link within 15 minutes to go straight to **Website**. Use **Inquiries** in the same navigation to view responses or edit the form. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
+1. Sign in to the [website editor](https://zemabar.com/admin/) with an approved email. Complete Turnstile and open the sign-in link within 15 minutes to go straight to **Website**. Keep editing in the tab that opens from the email. Reloading restores access for up to 12 hours. A new tab may require a new link. Use **Inquiries** in the same navigation to view responses or edit the form. Select a section and edit the text. The inline editor supports emphasis and links in introduction paragraphs, visitor notes and FAQ answers.
 2. Update the display hours, weekday checkboxes and opening and closing times together. Confirm time-sensitive changes with the venue.
 3. **Save draft** shares a private draft with the other venue admin. **Preview** shows the page with still images and inactive forms. Check desktop and phone. Unsaved previews cannot be published.
 4. Choose **Publish** in the preview and confirm within 15 minutes. The publication workflow checks every 15 minutes. Allow time for the queue, tests and Pages deployment. Reload the editor, then verify the public page and structured data.
@@ -88,7 +88,7 @@ The version currently covers CSS, JavaScript, scrub media, soundtrack sources, t
 
 ### Update animations
 
-In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zema-forms.jogo.workers.dev/admin/media/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
+Save any open draft first. In **Opening sequence**, **Gallery** or **Private events**, choose **Replace animation video**. The [protected uploader](https://zemabar.com/admin/media/) preselects the slot. Verify it before uploading. The separate media workflow builds the videos and poster images. Save and publish text and focal points separately. Scroll speed, timing and reduced-motion behavior stay in code. Use the same uploader for the soundtrack, introduction image, film poster and social card.
 
 ### Replace media from a raw master
 
@@ -112,7 +112,7 @@ Start in `assets/css/_theme70s.scss`; reuse `%page-gutters`, `%utility-label`, a
 
 ### Add or change a form field
 
-Use the [owner dashboard](https://zema-forms.jogo.workers.dev/admin/forms/) to
+Use the [owner dashboard](https://zemabar.com/admin/forms/) to
 change labels, optional questions and delivery recipients. Check the stored
 version and preview before publishing. Update the venue model, embed and
 contract tests together for changes to the required core fields.
@@ -161,10 +161,9 @@ It enables the [Liquid embed](../_includes/inquiry-embed.html) and copies two pu
 scripts. The ordinary development build retains the Formspree fallback.
 The [venue adapter](../_admin/forms/model.mjs) owns field constraints and the
 initial recipient. The [Worker](../_admin/forms/worker.mjs) owns intake, the private
-inbox, the editor, version checks, retries and 90-day cleanup.
+inbox, authenticated editor APIs, version checks, retries and 90-day cleanup.
 
-- Deploy the Worker before Pages with `node _admin/forms/assets.mjs admin`
-  then `npx wrangler deploy --config _admin/forms/wrangler.jsonc` after testing.
+- Deploy the Worker before Pages with `npx wrangler deploy --config _admin/forms/wrangler.jsonc` after testing.
   Its independent D1 binding uses [this schema](../_admin/forms/schema.sql).
   Initialize an empty database once with the validated starter as version 1
   and its matching config. Never reseed a production inbox.
@@ -260,7 +259,7 @@ Do not point DNS at GitHub Pages before the domain is verified and assigned to t
 ### Website editor release
 
 - Record the current Forms and uploader Worker versions and a D1 bookmark. Apply only the additive [website schema](../_admin/forms/website.sql) to `zema-forms`. Keep the inquiry tables and credentials intact.
-- Run `node _admin/forms/assets.mjs admin` and release the Worker with `_admin/forms/wrangler.jsonc`. Deploy the uploader separately if its slot links change. Keep credentials in Worker secrets.
+- Run `npm test` and `npm run build:production`. Release the API with `_admin/forms/wrangler.jsonc` and publish the matching Pages build. The static dashboard opens at `/admin/`, inquiries at `/admin/forms/` and the uploader at `/admin/media/`. Check these routes on the venue domain. Old dashboard links redirect back to the venue site. After the switch from cookie sessions, request a fresh sign-in link. Keep credentials in Worker secrets.
 - The [scheduled workflow](../.github/workflows/content.yml) uses a repository, branch, workflow and audience scoped GitHub identity. Only an explicitly approved draft leaves D1. The commit step revalidates YAML and source hash and pushes only `_data/frames.yml`. Pages builds the tested site from main. Run the workflow manually to check the queue or recover a missing receipt. A rejected revision stays editable. For a committed revision whose build failed, inspect the run, fix the cause and rerun Pages.
 - For rollback, pause the publishing workflow, restore the prior Worker versions, revert the source commit through Git and rerun Pages. Leave draft and history tables intact. Keep the external CMS disconnected.
 
@@ -340,7 +339,7 @@ Open `/`, not `/zema-landing/`. Check that templates use `relative_url`, `_confi
 
 - Confirm sign-in at [Admin](https://zemabar.com/admin/), then select the media slot again.
 - Verify the `MEDIA_ADMIN` service binding and matching gateway secrets. Never log tokens, cookies or private request headers.
-- The authenticated `/admin/media/` page should return `200`. Direct navigation to the legacy uploader should return to the site sign-in.
+- The static `/admin/media/` page should show the sign-in form when signed out. The slots API must require a session. Direct navigation to the legacy uploader should return to the site sign-in.
 - Check that the session is current and that the owner has not revoked the grant.
 
 ### Media release fails
