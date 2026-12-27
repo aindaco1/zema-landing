@@ -52,6 +52,10 @@ test('both owners can grant and revoke, access is isolated, and Turnstile alone 
   const signIn=async email=>{
     assert.equal((await link(email)).status,200);
     assert.ok(mail.text.includes(origin+'/enter/'));
+    assert.ok(mail.html.includes('background-color:#e26177'));
+    assert.equal(mail.html.match(/href="([^"]+)"/g).length,1);
+    assert.ok(mail.html.includes('href="'+mail.text.split('\n\n')[1]+'"'));
+    assert.ok(mail.html.includes(mail.subject));
     const token=mail.text.match(/#magic-link=(\S+)/)[1];
     const exchange=()=>call('/v1/admin/auth/exchange',{token});
     const res=await exchange();

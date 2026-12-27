@@ -18,7 +18,7 @@
     "build:inquiry": "bundle exec jekyll build --config _config.yml,_admin/forms/review.yml --destination .wrangler/review",
     "preview:content": "npm run build:inquiry && node _admin/forms/preview.mjs --website",
     "test:editor": "npm run build:venue-worker && npm run build:inquiry && node --test _admin/forms/venue*.test.mjs",
-    "preview:inquiry": "npm run build:inquiry && node _admin/forms/preview.mjs",
+    "preview:inquiry": "FORMS_PORT=${FORMS_PORT:-18810} npm run preview:content",
     "test:inquiry": "npm run build:venue-worker && npm run build:inquiry && node --test _admin/forms/*.test.mjs"
   },
   "devDependencies": {
