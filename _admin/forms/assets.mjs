@@ -1,4 +1,4 @@
-import {dashboard} from './dashboard.mjs';
+import {dashboard,inquiryAssets} from './dashboard.mjs';
 import {loginAssets} from './login-build.mjs';
 import {build} from 'esbuild';
 import {documentFor} from './venue.mjs';
@@ -24,7 +24,7 @@ async function dashboardAssets(root){
   const pageFor=await loginAssets(root);
   const out=root+'/admin/forms/';
   await mkdir(out,{recursive:true});
-  for (const name of ['multi-item-input-browser.js','email-list.js','email-list.css']) await copyFile(admin+name,out+name);
+  for (const name of inquiryAssets) await copyFile(admin+name,out+name);
   await copyFile(shared+'form-core/src/contract.js',out+'contract.js');
   await copyFile('_admin/forms/admin.js',out+'admin.js');
   const html = await readFile('_admin/forms/admin.html','utf8');

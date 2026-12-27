@@ -112,7 +112,10 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
   await checkIcons();
   await page.click('a[href="/admin/"]');
   await page.click('a[href="/admin/forms/"]');
-  await page.locator('#form-recipients').waitFor({state:'attached'});
+  await page.getByRole('tab',{name:'Edit form'}).click();
+  await page.locator('#form-recipients').waitFor();
+  await page.getByRole('tab',{name:'Inbox'}).click();
+  await page.locator('#refresh').waitFor();
   assert.equal(page.url(),origin+'/admin/forms/');
   await checkIcons();
   await page.click('[data-account]');

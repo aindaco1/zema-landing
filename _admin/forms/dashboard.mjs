@@ -1,5 +1,9 @@
 import {renderAdminNavigation} from '../../_includes/dust-wave-platform/packages/admin-shell/src/navigation.js';
 
+// The local and published editors load the same pinned browser modules.
+export const inquiryAssets = ['multi-item-input-browser.js','email-list.js','email-list.css',
+  'tabs.js','tabs-browser.js','unsaved-changes.js','unsaved-changes-browser.js'];
+
 export function dashboard(html, page, hosted) {
   const website=hosted?'/admin/':'/admin/forms/website/';
   const forms='/admin/forms/';

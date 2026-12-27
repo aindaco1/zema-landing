@@ -1,4 +1,4 @@
-import {dashboard} from './dashboard.mjs';
+import {dashboard,inquiryAssets} from './dashboard.mjs';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFile } from 'node:fs/promises';
@@ -15,9 +15,7 @@ const routes = {
   '/api/forms/embed.js':'embed.js',
   '/api/forms/turnstile-size.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/turnstile-browser.js',
   '/admin/forms/contract.js':'../../_includes/dust-wave-platform/packages/form-core/src/contract.js',
-  '/admin/forms/email-list.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/email-list.js',
-  '/admin/forms/email-list.css':'../../_includes/dust-wave-platform/packages/admin-shell/src/email-list.css',
-  '/admin/forms/multi-item-input-browser.js':'../../_includes/dust-wave-platform/packages/admin-shell/src/multi-item-input-browser.js',
+  ...Object.fromEntries(inquiryAssets.map(file=>['/admin/forms/'+file,'../../_includes/dust-wave-platform/packages/admin-shell/src/'+file])),
   '/admin/forms/venue.css':'venue.css', '/admin/forms/':'admin.html', '/admin/forms/admin.js':'admin.js'
 };
 async function assets(request,website) {

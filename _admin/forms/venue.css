@@ -45,9 +45,9 @@ button svg {width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-widt
 #sections {display:grid;gap:.3rem}
 #sections button {justify-content:flex-start;text-align:left;gap:.95rem;background:none;border:1px solid transparent;color:#e0d1dd;font-size:.96rem;padding:.72rem .85rem}
 #sections button:hover {background:#ffffff0b}
-#sections button[aria-current] {background:#441f35;border-color:#e2617755;color:#fff5ee}
+#sections button:is([aria-current],[aria-selected=true]) {background:#441f35;border-color:#e2617755;color:#fff5ee}
 #sections span {color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums}
-#sections [aria-current] span {color:var(--pink)}
+#sections :is([aria-current],[aria-selected=true]) span {color:var(--pink)}
 #editor,.panel {padding:clamp(1rem,2vw,1.8rem);border-radius:14px;border:1px solid var(--line);background:var(--panel)}
 #editor h2 {margin:.35rem 0 1.35rem}
 .split {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:1.8rem;align-items:start}
@@ -115,19 +115,33 @@ iframe {transition:none!important;display:block;border:0;width:100%;max-width:10
 .uploader {color:var(--pink);text-decoration:underline;text-underline-offset:4px;font-weight:600}
 
 header [data-account] {margin-left:auto}
-.inquiry-panes {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:1.5rem;padding:1.75rem 0 3rem;border-top:1px solid var(--line)}
+.inquiry-panes {padding-bottom:3rem}
 .inquiries .tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
 .inquiries .panel {display:grid;gap:1rem}
+.inquiries #editor h2 {margin:0}
 .inquiries #delivery,.inquiries small {color:var(--muted);font-size:.9rem}
 .inquiries details {border-top:1px solid var(--line);padding-block:.8rem}
-.inquiries summary {cursor:pointer;font-weight:650;padding:.5rem 0}
+.inquiries summary {padding:.5rem 0}
 .inquiries pre {white-space:pre-wrap;font:inherit}
-.inquiries label {display:block;margin-top:1rem;font-size:.9rem;font-weight:650}
-.inquiries label input,.inquiries textarea {display:block;margin-top:.5rem;font-size:1rem;font-weight:400}
+.inquiries .admin-email-list {margin:0}
+.inquiries .admin-email-list>label {margin-top:0;font-size:.9rem;font-weight:650}
+.inquiries .admin-items {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.inquiries .admin-items__list {max-width:100%}
+.inquiries .admin-items__list:empty {display:none}
+.inquiries .admin-items__item {border-color:#f2ead558;background:#160f19}
+.inquiries .admin-email-list input.admin-items__input {flex:1 1 12rem;margin:0}
+.inquiries input:not([type=checkbox]),.inquiries textarea {padding:.55rem .75rem}
+.inquiries textarea {min-height:4.4rem}
+.inquiries .pair>:last-child {flex-grow:2}
+#questions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+#questions details {border:0;background:none;padding:0}
 .inquiries [data-extra] {border-left:2px solid var(--pink);padding-left:1rem}
-.inquiries .tools:last-child {margin-top:1rem}
+.inquiries [data-extra] .tools {margin-top:.5rem}
 @media(max-width:760px) {
-  .inquiry-panes {grid-template-columns:minmax(0,1fr)}
+  .inquiries .pair>* {flex-basis:100%}
+  .inquiries .pair textarea {min-height:6rem}
+  .inquiries .buttons {gap:.4rem}
+  .inquiries .buttons button {font-size:.88rem;padding:.5rem .6rem}
   header [data-account] {padding:.5rem .7rem;font-size:.88rem}
 }
 @media(max-width:455px) {
