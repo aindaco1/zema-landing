@@ -1,7 +1,7 @@
 import {renderAdminNavigation} from '../../_includes/dust-wave-platform/packages/admin-shell/src/navigation.js';
 
 export function dashboard(html, page, hosted) {
-  const website='/admin/forms/website/';
+  const website=hosted?'/admin/':'/admin/forms/website/';
   const forms='/admin/forms/';
   const site=hosted?'https://zemabar.com':'';
   const links=[[website,'Website'],[forms,'Inquiries']];

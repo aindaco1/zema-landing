@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {chromium} from '@playwright/test';
 import {edit,release,acceptsJob} from './website.mjs';
 import {documentFor,revise} from './venue.mjs';
+import {starter} from './model.mjs';
 import {preview} from './preview.mjs';
 
 test('only the venue publication job on main has the required claims',()=>{
@@ -51,15 +52,44 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
   page.setDefaultTimeout(6500);
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
+  const {vars:{SITE_BASE:origin,API_BASE:api}}=JSON.parse(readFileSync('_admin/forms/wrangler.jsonc','utf8'));
+  const calls=[];
   await page.route('**/*',async route=>{
-    let path=new URL(route.request().url()).pathname;
-    if(path.endsWith('/open'))return route.fulfill({json:{...row,draft:true}});
-    if(path.endsWith('/preview'))return route.fulfill({json:{frames:site.values,token:'approved'}});
-    if(path==='/admin/forms/website/')path='/admin/forms/venue.html';
-    if(path.startsWith('/admin/forms/'))return route.fulfill({path:'.wrangler/venue-assets'+path});
-    return route.fulfill({status:204});
+    const request=route.request(),url=new URL(request.url()),path=url.pathname;
+    if(url.origin===origin&&path.startsWith('/admin/')){
+      return route.fulfill({path:'.wrangler/venue-assets'+path+(path.endsWith('/')?'index.html':'')});
+    }
+    if(url.origin!==api)return route.fulfill({status:204});
+    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type,Authorization,x-dustwave-csrf',
+      'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE'};
+    const reply=json=>route.fulfill({headers,json});
+    if(request.method()==='OPTIONS')return route.fulfill({headers,status:204});
+    if(request.headers().origin!==origin)return route.fulfill({status:403});
+    calls.push(path);
+    if(path.endsWith('/exchange')){
+      assert.equal(new URL(page.url()).hash,'');
+      assert.equal(request.postDataJSON().token,'sample');
+      return reply({sessionToken:'tab',csrfToken:'csrf'});
+    }
+    if(path.endsWith('/start'))return reply({siteKey:'test'});
+    assert.equal(request.headers().authorization,'Bearer tab');
+    if(request.method()!=='GET')assert.equal(request.headers()['x-dustwave-csrf'],'csrf');
+    if(path.endsWith('/session'))return reply({csrfToken:'csrf'});
+    if(path.endsWith('/users'))return reply({email:'test@example.test',owner:true,users:[]});
+    if(path.endsWith('/logout'))return reply({ok:true});
+    if(path.endsWith('/open'))return reply({...row,draft:true});
+    if(path.endsWith('/preview'))return reply({frames:site.values,token:'approved'});
+    if(path.endsWith('/slots'))return reply(JSON.parse(readFileSync('_admin/media-slots.json','utf8')));
+    if(path==='/admin/forms/api')return reply({draft:starter(),entries:[],recipients:[],live:1,revision:1});
+    return route.fulfill({status:404});
   });
-  await page.goto('https://example.test/admin/forms/website/');
+  await page.goto(origin+'/admin/#magic-link=sample');
+  await page.locator('[data-account]').waitFor();
+  assert.equal(page.url(),origin+'/admin/');
+  await page.reload();
+  await page.locator('[data-account]').waitFor();
+  assert.equal(calls.filter(path=>path.endsWith('/exchange')).length,1);
+  assert.ok(calls.includes('/v1/admin/session'));
   await page.click('[data-tab="hero"]');
   assert.match(await page.locator('.uploader').getAttribute('href'),/slot=hero-video$/);
   await page.click('#preview');
@@ -69,5 +99,19 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
   await frame.locator('.intro__body p').first().waitFor({state:'attached'});
   assert.equal(await frame.locator('script,iframe,form').count(),0);
   assert.ok(await page.isVisible('#publish'));
+  await page.keyboard.press('Escape');
+  await page.click('.uploader');
+  await page.waitForFunction(()=>document.querySelector('#slot')?.value==='hero-video');
+  assert.equal(page.url(),origin+'/admin/media/?slot=hero-video');
+  await page.click('a[href="/admin/"]');
+  await page.click('a[href="/admin/forms/"]');
+  await page.locator('#form-recipients').waitFor({state:'attached'});
+  assert.equal(page.url(),origin+'/admin/forms/');
+  await page.click('[data-account]');
+  await page.locator('[data-identity]').getByText('test@example.test').waitFor();
+  await page.click('[data-logout]');
+  await page.locator('[data-sign-in]').waitFor();
+  assert.equal(await page.evaluate(()=>sessionStorage.length),0);
+  assert.equal(page.url(),origin+'/admin/');
   assert.deepEqual(errors,[]);
 });

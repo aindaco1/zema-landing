@@ -11,6 +11,7 @@ const element = (name,text) => {
   return node;
 };
 const local = location.hostname === '127.0.0.1';
+const send=local?fetch:(await import('/admin/dashboard.js')).dashboard.fetch;
 function input(parent,label,copy,max) {
   const wrap = element('label',label);
   const control = element(max > 160 ? 'textarea':'input');
@@ -72,7 +73,7 @@ function inbox(entries) {
   }
 }
 async function load(onlyInbox=false) {
-  const response = await fetch(api);
+  const response = await send(api);
   if (!response.ok) {
     $('#login').hidden=!local;
     if (!local) status.textContent='Sign in at zemabar.com/admin/ to continue.';
@@ -105,7 +106,7 @@ async function change(operation) {
     $('#form-recipients').focus();
     return;
   }
-  const response = await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','x-dustwave-csrf':document.querySelector('meta[name=csrf]')?.content||''},
+  const response = await send(api,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({operation,revision:state.revision,draft:state.draft})});
   if (!response.ok) {
     status.textContent=response.status===409?'Another edit was saved. Reload before continuing.':'Check your questions and try again.';

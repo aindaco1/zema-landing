@@ -1,5 +1,6 @@
+import {serveStaticAdmin} from '../../_includes/dust-wave-platform/packages/worker-core/src/passwordless.js';
 import {website,publications} from './website.mjs';
-import {account,sessions,cleanSessions,privatePage} from './auth.mjs';
+import {account,sessions,cleanSessions} from './auth.mjs';
 import { verifyTurnstile } from '../../_includes/dust-wave-platform/packages/worker-core/src/turnstile.js';
 import { readBoundedJson } from '../../_includes/dust-wave-platform/packages/worker-core/src/response-body.js';
 import { sha256Hex } from '../../_includes/dust-wave-platform/packages/worker-core/src/crypto.js';
@@ -30,9 +31,11 @@ async function media(request,env){
   const url=new URL(request.url);
   url.pathname=url.pathname.replace('/admin/media/','/admin/');
   const headers=new Headers({'X-Zema-Gateway':env.MEDIA_GATEWAY_KEY,'X-Zema-Actor':session.email});
-  for(const name of ['Content-Type','Origin','Accept'])if(request.headers.has(name))headers.set(name,request.headers.get(name));
-  const upstream=await env.MEDIA_ADMIN.fetch(new Request(url,{headers,method:request.method,body:request.body,redirect:'manual'}));
-  return privatePage(upstream,session);
+  // The private binding accepts the gateway's own origin after site, session and CSRF checks.
+  headers.set('Origin',url.origin);
+  for(const name of ['Content-Type','Accept'])if(request.headers.has(name))headers.set(name,request.headers.get(name));
+  const upstream=await env.MEDIA_ADMIN.fetch(new Request(url,{headers,method:request.method,body:request.body,duplex:'half',redirect:'manual'}));
+  return upstream;
 }
 
 async function admin(request,env) {
@@ -170,51 +173,44 @@ export default {
         return response;
       }
       if(!local){
-        if(pathname.startsWith('/v1/admin/'))return await account(request,env,ctx);
-        if(request.method==='GET'&&['/enter/','/entry/account.css','/entry/account.js','/entry/login.css'].includes(pathname)){
-          const url=new URL(request.url);
-          if(pathname==='/enter/')url.pathname='/entry/enter.html';
-          return privatePage(await env.ASSETS.fetch(new Request(url)));
+        if(pathname==='/api/forms/publications'){
+          if(!['GET','POST'].includes(request.method)||source)return fail('origin',403);
+          try{return json(await publications(request,env));}
+          catch(error){return fail(error.status?error.message:'unavailable',error.status||503);}
         }
-        if(pathname.startsWith('/admin/media/'))return await media(request,env);
-      }
-      const queue=pathname==='/api/forms/publications';
-      if (!local && (queue || pathname.startsWith('/admin/forms/website/api/'))) {
-        if (!['GET','POST'].includes(request.method)) return fail('method',405);
-        if (request.method==='POST' && (queue?source:source!==origin)) return fail('origin',403);
-        try {
-          if(queue)return json(await publications(request,env));
-          const actor=await authorized(request,env);
-          if(!actor)return fail('unauthorized',401);
-          return json(await website(request,env,actor));
-        } catch(error) {
-          if(error.status)return json({message:error.message},error.status);
-          throw error;
+        if(request.method==='GET'&&['/enter/','/admin','/admin/','/admin/forms/website/','/admin/forms/','/admin/media/'].includes(pathname)){
+          const target=['/admin/forms/','/admin/media/'].includes(pathname)?pathname:'/admin/';
+          return Response.redirect(env.SITE_BASE+target,302);
         }
+        return serveStaticAdmin(request,{origin,site:env.SITE_BASE},async()=>{
+          try{
+            if(pathname.startsWith('/v1/admin/'))return await account(request,env,ctx);
+            if(pathname.startsWith('/admin/media/api/'))return await media(request,env);
+            if(!['GET','POST'].includes(request.method))return fail('method',405);
+            if(pathname==='/admin/forms/api')return await admin(request,env);
+            if(pathname.startsWith('/admin/forms/website/api/')){
+              const actor=await authorized(request,env);
+              if(!actor)return fail('unauthorized',401);
+              return json(await website(request,env,actor));
+            }
+            return fail('not_found',404);
+          }catch(error){
+            return error.status?json({message:error.message},error.status):fail('unavailable',503);
+          }
+        });
       }
       if (request.method==='POST' && source!==origin) return fail('origin',403);
       if (!['GET','POST'].includes(request.method) && !(request.method==='HEAD' && !pathname.startsWith('/api/'))) return fail('method',405);
       if (pathname==='/api/forms/review' && review(env) && request.method==='POST')
         return json({ok:true},200,{'Set-Cookie':'venue_review='+env.SESSION+'; HttpOnly; SameSite=Strict; Path=/api/forms/admin'});
-      if (local && env.VENUE_REVIEW && pathname.startsWith('/api/forms/admin/website/')) {
+      if (env.VENUE_REVIEW && pathname.startsWith('/api/forms/admin/website/')) {
         if (!await authorized(request,env)) return fail('unauthorized',401);
         const data=request.method==='POST'?await readBoundedJson(request,65536).catch(()=>null):undefined;
         if (request.method==='POST'&&!data)return fail('invalid',422);
         return env.VENUE_REVIEW.fetch(new Request(request.url,{method:request.method,body:JSON.stringify(data)}));
       }
-      if (pathname===(local?'/api/forms/admin':'/admin/forms/api')) return await admin(request,env);
-      if (request.method!=='POST' && env.ASSETS) {
-        if (local) return env.ASSETS.fetch(request);
-        if (!pathname.startsWith('/admin/forms/')) return fail('unauthorized',401);
-        const session=await sessions(env).authorize(request);
-        if (!session)return request.headers.get('Accept')?.includes('text/html')?
-          Response.redirect(env.SITE_BASE+'/admin/',302):fail('unauthorized',401);
-        const url=new URL(request.url);
-        if (pathname==='/admin/forms/') url.pathname+='admin.html';
-        if (pathname==='/admin/forms/website/') url.pathname='/admin/forms/venue.html';
-        const asset=await env.ASSETS.fetch(new Request(url,request));
-        return await privatePage(asset,session);
-      }
+      if (pathname==='/api/forms/admin')return await admin(request,env);
+      if (request.method!=='POST' && env.ASSETS)return env.ASSETS.fetch(request);
       return fail('not_found',404);
     } catch { return fail('unavailable',503); }
   }
