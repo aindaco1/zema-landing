@@ -66,14 +66,14 @@ function verify() {
   script.onload = () => {
     let size;
     observer = new ResizeObserver(() => {
-      const next = window.DustWaveAdminShellTurnstile.responsiveSize(verification);
-      if (next === size) return;
-      size = next;
+      const options = window.DustWaveAdminShellTurnstile.options(verification);
+      if (options.size === size) return;
+      size = options.size;
       if (widget !== undefined) window.turnstile.remove(widget);
       token = '';
       submit.disabled = true;
       widget = window.turnstile.render(verification, {
-        sitekey:view.siteKey, action:'inquiry', theme:'dark', size, callback:ready, 'response-field':false,
+        sitekey:view.siteKey, action:'inquiry', theme:'dark', ...options, callback:ready, 'response-field':false,
         'expired-callback':()=>ready(''), 'error-callback':()=>ready('')
       });
     });
