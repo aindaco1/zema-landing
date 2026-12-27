@@ -33,7 +33,32 @@ test('owner website editor previews real Jekyll, keeps forms separate and fits a
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),key+' at '+width);
     }
   }
+  await page.click('[data-tab="hero"]');
+  assert.equal(await page.locator('input[data-key="hero.video_mp4"]').count(),0);
+  const slider=page.locator('[type=range][data-key="hero.focal_x"]');
+  const percent=page.getByLabel('Horizontal percentage');
+  for(const n of [0,100]){
+    await percent.fill(String(n));
+    assert.equal(await slider.inputValue(),String(n));
+  }
+  await percent.fill('101');
+  assert.equal(await percent.evaluate(el=>el.validity.rangeOverflow),true);
+  await page.click('#reset');
+  await page.click('[data-tab="venue"]');
+  for(const key of ['phone_display','phone_href','instagram','events_url']){
+    assert.equal(await page.getAttribute('[data-key="'+key+'"]','type'),key.startsWith('phone')?'tel':'url');
+  }
+  await page.click('[data-tab="film"]');
+  const film=page.locator('[data-key="film.youtube_id"]');
+  await film.fill('https://unrelated.example/Ab-cd_12345');
+  assert.equal(await film.evaluate(el=>el.validity.valid),false);
+  await film.fill('https://youtu.be/Ab-cd_12345');
+  assert.equal(await film.inputValue(),'Ab-cd_12345');
+  await page.click('#reset');
   await page.click('[data-tab="dossier"]');
+  await page.fill('[data-key="dossier.hours.0.opens"]','19:00');
+  await page.fill('[data-key="dossier.hours.0.closes"]','02:00');
+  await page.click('#reset');
   assert.ok(await page.locator('[data-rich^="dossier.faqs."]').count()>0);
   await page.click('[data-tab="intro"]');
   await page.fill('[data-key="intro.title"]','Local listening room');

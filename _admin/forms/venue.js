@@ -1,3 +1,5 @@
+import {syncVideoField} from '../../_includes/dust-wave-platform/packages/admin-shell/src/video-field.js';
+import {slots} from '../media-slots.json';
 import {isParagraph} from './venue-model.mjs';
 import {mountRichTextEditor} from '../../_includes/dust-wave-platform/packages/admin-shell/src/editor.js';
 import {Liquid} from 'liquidjs';
@@ -16,13 +18,26 @@ async function renderPreview(frames){
   const html=engine.parseAndRenderSync(template,{site:{data:{frames}}});
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${site}/assets/css/main.css"></head><body><main>${html}</main></body></html>`;
 }
+const mediaSlots={
+  hero:['hero-video','hero video'],'gallery.0':['gallery-arrival-video','arrival video'],
+  'gallery.1':['gallery-cocktails-video','cocktail video'],'gallery.2':['gallery-dance-video','dance video'],
+  inquiry:['inquiry-video','private events video'],film:['film-poster','film poster'],intro:['intro-image','introduction image'],
+  seo:['social-image','sharing image'],soundtrack:['soundtrack','soundtrack']
+};
 function mediaLink(key){
-  const id={hero:'hero-video','gallery.0':'gallery-arrival-video','gallery.1':'gallery-cocktails-video',
-    'gallery.2':'gallery-dance-video',inquiry:'inquiry-video',film:'film-poster',intro:'intro-image',
-    seo:'social-image',soundtrack:'soundtrack'}[key];
-  if(!id)return '';
-  const label=id.endsWith('video')?'animation video':key==='soundtrack'?'soundtrack':'image';
-  return `<a class="uploader" href="/admin/media/?slot=${id}">Replace ${label}</a><small>Uploads follow a separate media release.</small>`;
+  if(!Object.hasOwn(mediaSlots,key))return '';
+  const [id,label]=mediaSlots[key];
+  const slot=slots.find(s=>s.id===id);
+  const formats=slot.acceptedExtensions.join(', ').toUpperCase();
+  const size=slot.maxBytes/1024**2;
+  const source=at(key);
+  const file=source.video_mp4||source.background||source.social_image||source.poster;
+  return `<div class="media-choice">
+    ${file?`<small>Current · ${esc(file.split('/').pop())}</small>`:''}
+    <a class="uploader" data-media="${key}" href="/admin/media/?slot=${id}">Replace ${label} →</a>
+    <small>${esc(formats)} · up to ${size>=1024?size/1024+' GB':size+' MB'}</small>
+    <small>Media publishes separately.${slot.kind==='video'?' The first frame supplies the poster.':''}</small>
+  </div>`;
 }
 const sections={
   intro:'Introduction',hero:'Opening sequence',gallery:'Gallery',dossier:'Hours & FAQs',
@@ -63,7 +78,15 @@ function open(result){
   if(!result)return;
   row=result;values=structuredClone(result.values);
   if(!hosted)sessionStorage.setItem('venue-review','1');
+  const returning=sessionStorage.getItem('venue-media-return');
+  sessionStorage.removeItem('venue-media-return');
+  if(Object.hasOwn(mediaSlots,returning))current=returning.split('.')[0];
   $('#login').hidden=true;$('#workspace').hidden=false;draw();
+  if(Object.hasOwn(mediaSlots,returning)){
+    const link=$('[data-media="'+returning+'"]');
+    if(link?.closest('details'))link.closest('details').open=true;
+    link?.focus();
+  }
 }
 const groups=new Map();
 function fields(list,prefix=''){
@@ -76,8 +99,8 @@ function control(f,path){
     const fixed=f.list.max&&f.list.max===f.list.min;
     const items=value.map((item,n)=>{
       const controls=fixed?'':`<div class="line">
-        ${button('up:'+path+':'+n,'Move up',n===0)}
-        ${button('remove:'+path+':'+n,'Remove',value.length<=(f.list.min||0))}</div>`;
+        ${button('up:'+path+':'+n,'Move up · '+label+' '+(n+1),n===0)}
+        ${button('remove:'+path+':'+n,'Remove · '+label+' '+(n+1),value.length<=(f.list.min||0))}</div>`;
       const sub=path+'.'+n;
       if(f.fields){
         const caption=item.days||item.q||item.caption||item.eyebrow||item.name||item.type;
@@ -94,13 +117,24 @@ function control(f,path){
   }
   if(isParagraph(path))return `<div class="field"><span>${label}</span><div class="rich" data-rich="${path}"></div></div>`;
   if(f.type==='select')return `<fieldset><legend>${label}</legend>${f.options.values.map(day=>`<label><input type="checkbox" data-days="${path}" value="${day}" ${value.includes(day)?'checked':''}>${day}</label>`).join('')}</fieldset>`;
-  if(f.type==='number')return `<label class="field"><span>${f.name.endsWith('_x')?'Horizontal':'Vertical'} <output>${value}%</output></span>
-    <input type="range" min="0" max="100" ${attr} value="${value}"></label>`;
+  if(f.type==='number'){
+    const axis=f.name.endsWith('_x')?'Horizontal':'Vertical';
+    return `<div class="crop"><label class="field"><span>${axis}</span>
+      <input type="range" min="0" max="100" ${attr} value="${value}"></label>
+      <label class="percent"><input type="number" inputmode="numeric" aria-label="${axis} percentage" min="0" max="100" step="1" required data-percent="${path}" value="${value}">%</label></div>`;
+  }
   if(f.name==='title_mark'&&!value)return '';
-  const locked=['type','title_mark'].includes(f.name)||['image','file'].includes(f.type);
-  const type=['opens','closes'].includes(f.name)?'time':'text';
+  if(f.name==='video_mp4')return '';
+  if(f.type==='image'||f.type==='file'||['type','title_mark'].includes(f.name)){
+    return `<small>${label} · ${esc(String(value).split('/').pop())}</small>`;
+  }
+  if(f.name==='youtube_id')return `<div class="field"><label>YouTube link or ID
+    <input type="text" ${attr} value="${esc(value)}" spellcheck="false" autocapitalize="off" required></label>
+    <a class="video-preview" target="_blank" rel="noopener noreferrer" hidden>Preview on YouTube ↗</a></div>`;
+  const type=['opens','closes'].includes(f.name)?'time':['instagram','events_url','url'].includes(f.name)?'url':
+    ['phone_display','phone_href'].includes(f.name)?'tel':'text';
   const field=f.type==='text'?`<textarea ${attr}>${esc(value)}</textarea>`:
-    `<input type="${type}" ${attr} value="${esc(value)}" ${locked?'readonly':''}>`;
+    `<input type="${type}" ${attr} value="${esc(value)}" ${f.name==='address_postal_code'?'autocomplete="postal-code"':''}>`;
   return `<label class="field"><span>${label}</span>${field}</label>`;
 }
 function split(list,path){
@@ -111,9 +145,9 @@ function split(list,path){
   if(!image)return main+mediaLink(path);
   return `<div class="split">${main}<aside><span class="label">${esc(image.label)}</span>
     <figure data-art="${path}"><img alt="" src="${esc(at(path+'.'+image.name))}"><i></i></figure>
-    <h3>Focal point</h3>${fields(media,path+'.')}
+    ${mediaLink(path)}<h3>Focal point</h3>${fields(media,path+'.')}
     <small>Use the sliders to keep the subject in view when the image crops.</small>
-    ${mediaLink(path)}</aside></div>`;
+    </aside></div>`;
 }
 function position(){
   for(const el of document.querySelectorAll('[data-art]')){
@@ -151,6 +185,11 @@ function draw(){
     el.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.isContentEditable)event.preventDefault();});
     for(const command of ['formatBlock:h2','insertUnorderedList'])el.querySelector('[data-editor-action="'+command+'"]')?.remove();
   }
+  const video=$('[data-key="film.youtube_id"]');
+  if(video){
+    video.oninput=()=>syncVideoField(video,$('.video-preview'),'youtube','Enter a YouTube link or an 11-character ID.');
+    video.oninput();
+  }
   position();status();
 }
 function set(path,value){
@@ -160,45 +199,74 @@ function set(path,value){
 }
 $('#sections').onclick=e=>{
   const tab=e.target.closest('[data-tab]');
-  if(!tab)return;
+  if(!tab||!validControls())return;
   current=tab.dataset.tab;draw();
   $('#sections [aria-current]').focus({preventScroll:true});
 };
 $('#editor').oninput=({target})=>{
-  const {key,days}=target.dataset;
+  const {key,days,percent}=target.dataset;
+  if(percent){
+    if(!target.validity.valid)return;
+    $('[data-key="'+percent+'"]').value=target.value;
+    set(percent,target.valueAsNumber);position();return;
+  }
   if(days)set(days,Array.from(document.querySelectorAll('[data-days="'+days+'"]:checked'),el=>el.value));
   if(!key||target.readOnly)return;
   if(target.type==='range'){
-    set(key,target.valueAsNumber);target.closest('label').querySelector('output').textContent=target.value+'%';position();
+    set(key,target.valueAsNumber);$('[data-percent="'+key+'"]').value=target.value;position();
   }else set(key,target.value);
 };
+function validControls(){
+  const invalid=$('#editor input:invalid');
+  if(invalid?.closest('details'))invalid.closest('details').open=true;
+  return !invalid||invalid.reportValidity();
+}
 $('#editor').onclick=e=>{
+  const link=e.target.closest('[data-media]');
+  if(link){
+    e.preventDefault();
+    if(!hosted){$('#status').textContent='Open Media on the signed-in website to replace this file.';return;}
+    if(!validControls())return;
+    return run(async()=>{
+      if(dirty()){
+        if(!confirm('Save a private draft before opening Media? Cancel to keep editing.'))return;
+        await save();
+        if(dirty())return;
+      }
+      sessionStorage.setItem('venue-media-return',link.dataset.media);
+      location.assign(link.href);
+    });
+  }
   const btn=e.target.closest('[data-action]');
-  if(!btn)return;
+  if(!btn||!validControls())return;
   const [op,key,number]=btn.dataset.action.split(':'),n=Number(number);
   const list=at(key),field=groups.get(key);
   if(op==='add')list.push(field.fields?Object.fromEntries(field.fields.map(f=>[f.name,f.options?.multiple?[]:''])):'');
-  if(op==='remove'&&confirm('Remove this entry?'))list.splice(n,1);
+  if(op==='remove'){if(!confirm('Remove this entry?'))return;list.splice(n,1);}
   if(op==='up'&&n>0)[list[n],list[n-1]]=[list[n-1],list[n]];
   draw();
-  if(op==='add'){
-    const inputs=[...document.querySelectorAll('[data-key],[data-rich]')].filter(el=>(el.dataset.key||el.dataset.rich).startsWith(key+'.'+(list.length-1)));
+  {
+    const index=op==='add'?list.length-1:op==='up'?n-1:Math.min(n,list.length-1);
+    const inputs=[...document.querySelectorAll('[data-key],[data-rich]')].filter(el=>(el.dataset.key||el.dataset.rich).startsWith(key+'.'+index));
     const el=inputs[0];
     if(el?.closest('details'))el.closest('details').open=true;
-    (el?.querySelector('[contenteditable]')||el)?.focus();
+    (el?.querySelector('[contenteditable]')||el||$('[data-action="add:'+key+'"]'))?.focus();
   }
 };
 const body=()=>({sha:row.sha,revision:row.revision,values});
 $('#login').onclick=()=>run(async()=>{
   await fetch('/api/forms/review',{method:'POST'});open(await request('open'));
 });
-$('#save').onclick=()=>run(async()=>{
+async function save(){
+  if(!validControls())return;
   const snapshot=JSON.stringify(values),saved=await request('save',body());
   if(saved){row=saved;if(snapshot===JSON.stringify(values))open(saved);}
-});
+}
+$('#save').onclick=()=>run(save);
 $('#reset').onclick=()=>open(row);
 $('#discard').onclick=()=>run(async()=>{if(confirm('Discard the saved draft?'))open(await request('discard',body()));});
 $('#preview').onclick=()=>run(async()=>{
+  if(!validControls())return;
   const frame=$('iframe'),result=await request('preview',body());
   if(!result)return;
   const anchor=anchors[current]||'';
