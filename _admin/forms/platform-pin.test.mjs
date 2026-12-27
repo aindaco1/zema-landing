@@ -5,9 +5,9 @@ test('inquiry controls and shared assets use the reviewed Platform revision', ()
   assertConsumerPin({
     root: process.cwd(),
     submodulePath: '_includes/dust-wave-platform',
-    expectedCommit: 'f8abbd5706e59a89e69d0cdc62f463d9da7ff975',
+    expectedCommit: 'd8fdb413a260dc63e1158dffd100caad18ecc63a',
     packages: {
-      'admin-shell': '0.33.0',
+      'admin-shell': '0.34.0',
       'design-core': '0.4.0',
       'form-core': '0.2.0',
       'site-shell': '0.11.0',
