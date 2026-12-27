@@ -83,9 +83,15 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
     if(path==='/admin/forms/api')return reply({draft:starter(),entries:[],recipients:[],live:1,revision:1});
     return route.fulfill({status:404});
   });
+  const checkIcons=async()=>{
+    const href='/assets/media/zema-icon.png';
+    assert.equal(await page.locator('head link[rel="icon"][sizes="192x192"]').getAttribute('href'),href);
+    assert.equal(await page.locator('head link[rel="apple-touch-icon"]').getAttribute('href'),href);
+  };
   await page.goto(origin+'/admin/#magic-link=sample');
   await page.locator('[data-account]').waitFor();
   assert.equal(page.url(),origin+'/admin/');
+  await checkIcons();
   await page.reload();
   await page.locator('[data-account]').waitFor();
   assert.equal(calls.filter(path=>path.endsWith('/exchange')).length,1);
@@ -103,15 +109,18 @@ test('hosted assets preview the actual Liquid sections with scripts and real for
   await page.click('.uploader');
   await page.waitForFunction(()=>document.querySelector('#slot')?.value==='hero-video');
   assert.equal(page.url(),origin+'/admin/media/?slot=hero-video');
+  await checkIcons();
   await page.click('a[href="/admin/"]');
   await page.click('a[href="/admin/forms/"]');
   await page.locator('#form-recipients').waitFor({state:'attached'});
   assert.equal(page.url(),origin+'/admin/forms/');
+  await checkIcons();
   await page.click('[data-account]');
   await page.locator('[data-identity]').getByText('test@example.test').waitFor();
   await page.click('[data-logout]');
   await page.locator('[data-sign-in]').waitFor();
   assert.equal(await page.evaluate(()=>sessionStorage.length),0);
   assert.equal(page.url(),origin+'/admin/');
+  await checkIcons();
   assert.deepEqual(errors,[]);
 });
